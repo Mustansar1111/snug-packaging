@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryGrid } from "@/components/CategoryCard";
+import { HeroBoxes } from "@/components/HeroBoxes";
 import { QuoteSection } from "@/components/sections";
 import { categories } from "@/data/categories";
 import { groups, materialCategories, materials, og } from "@/lib/site";
@@ -15,15 +16,18 @@ export const metadata: Metadata = {
 export default function PackagingHub() {
   return (
     <>
-      <section className="page-hero band on-dark">
+      <section className="page-hero hub-hero band on-dark">
         <div className="wrap">
           <nav className="crumbs" aria-label="Breadcrumb">
             <Link href="/">Home</Link> <span>/</span> <span>Packaging</span>
           </nav>
-          <h1>Custom packaging boxes in every style, made to your size.</h1>
-          <p className="lede">
-            {categories.length} styles of printed boxes, bags and labels. Pick by box style, by what you sell or by material, then get a free quote.
-          </p>
+          <div>
+            <h1>Custom packaging boxes in every style, made to your size.</h1>
+            <p className="lede">
+              {categories.length} styles of printed boxes, bags and labels. Pick by box style, by what you sell or by material, then get a free quote.
+            </p>
+          </div>
+          <HeroBoxes />
         </div>
       </section>
 
