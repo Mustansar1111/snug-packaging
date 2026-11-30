@@ -49,6 +49,7 @@ export default function Home() {
       <Marquee />
 
       <ShopTabs />
+      <MockupBand />
       <PopularLinks />
       <WhySnug />
       <Process />
@@ -56,7 +57,6 @@ export default function Home() {
       <Finishes />
       <QuoteSection />
       <RegionsBand />
-      <MockupBand />
       <Reviews />
       <Faq items={generalFaqs} />
     </div>
