@@ -37,6 +37,9 @@ const LABELS: Record<string, string> = {
   colour: "Box colour",
   inside: "Inside",
   insert: "Insert",
+  window: "Window",
+  product: "Product shown inside",
+  artwork_layout: "Full design layout",
   logo_ink: "Logo colour",
   logo_on: "Logo printed on",
   brand_text: "Brand name (no logo file)",
@@ -99,6 +102,19 @@ async function handleLead(request: Request, env: Env): Promise<Response> {
       disposition: "attachment",
     });
     rows.push(["Artwork", `${file.name} (attached)`]);
+  }
+
+  // A full print design from the 3D mockup tool.
+  const design = form.get("design");
+  if (design && typeof design !== "string" && design.size > 0) {
+    if (design.size > MAX_FILE) return json({ error: "That design is over 8 MB. Send a smaller version, or email it to us." }, 413);
+    attachments.push({
+      content: await design.arrayBuffer(),
+      filename: design.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "design",
+      type: design.type || "application/octet-stream",
+      disposition: "attachment",
+    });
+    rows.push(["Full design", `${design.name} (attached)`]);
   }
 
   // The 3D mockup the visitor built on /free-mockup, as a JPEG.

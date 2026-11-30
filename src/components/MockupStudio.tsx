@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { submitLead } from "@/lib/submitLead";
 import { quoteReply, quoteReplyDays } from "@/lib/promise";
-import type { BoxStyle, Finish, InsertType, LogoInk, MockupConfig, MockupScene } from "@/lib/mockup3d";
+import type { ArtMode, BoxStyle, Finish, InsertType, LogoInk, MockupConfig, MockupScene, ProductType } from "@/lib/mockup3d";
 
 type Unit = "in" | "cm" | "mm";
 const MM_PER: Record<Unit, number> = { in: 25.4, cm: 10, mm: 1 };
@@ -63,6 +63,34 @@ const INSERTS: { id: InsertType; name: string }[] = [
   { id: "card", name: "Card insert with cut-outs" },
 ];
 
+const ART_MODES: { id: ArtMode; name: string }[] = [
+  { id: "cover", name: "Fill each side" },
+  { id: "wrap", name: "Wrap around the box" },
+  { id: "pattern", name: "Repeat as a pattern" },
+];
+
+const WINDOWS: { id: MockupConfig["window"]; name: string }[] = [
+  { id: "none", name: "No window" },
+  { id: "top", name: "Window on the lid" },
+  { id: "front", name: "Window on the front" },
+];
+
+const PRODUCTS: { id: ProductType; name: string }[] = [
+  { id: "none", name: "None" },
+  { id: "jar", name: "Jar" },
+  { id: "bottle", name: "Bottle" },
+  { id: "tube", name: "Tube" },
+  { id: "carton", name: "Small box" },
+];
+
+const PRODUCT_COLOURS = [
+  { id: "clear", name: "Clear glass", hex: "#e8eef2" },
+  { id: "amber", name: "Amber glass", hex: "#a4581c" },
+  { id: "white", name: "White", hex: "#f3f1ee" },
+  { id: "black", name: "Black", hex: "#1c1b1f" },
+  { id: "pink", name: "Pink", hex: "#f0b8c4" },
+];
+
 const QUANTITIES = ["100", "250", "500", "1,000", "2,500+", "Not sure"];
 const MAX_LOGO = 8 * 1024 * 1024;
 
@@ -90,6 +118,13 @@ export function MockupStudio() {
   const [spaces, setSpaces] = useState(4);
   const [finish, setFinish] = useState<Finish>("matte");
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [artFile, setArtFile] = useState<File | null>(null);
+  const [artImg, setArtImg] = useState<HTMLImageElement | null>(null);
+  const [artMode, setArtMode] = useState<ArtMode>("cover");
+  const [artScale, setArtScale] = useState(0.6);
+  const [windowAt, setWindowAt] = useState<MockupConfig["window"]>("none");
+  const [product, setProduct] = useState<ProductType>("none");
+  const [productColour, setProductColour] = useState("clear");
   const [logoSrc, setLogoSrc] = useState<HTMLImageElement | null>(null);
   const [cutBg, setCutBg] = useState(true);
   const [logoImg, setLogoImg] = useState<HTMLCanvasElement | null>(null);
@@ -141,6 +176,9 @@ export function MockupStudio() {
       colour: colour.name === "Custom" ? custom : colour.hex,
       kraft: !!colour.kraft,
       inside: { colour: insideColour.hex, kraft: !!insideColour.kraft, print: insidePrint },
+      art: { img: artImg, mode: artMode, scale: artScale },
+      window: style === "shipping" ? "none" : style === "tuck" && windowAt === "front" ? "none" : windowAt,
+      product: { type: product, colour: productColour },
       insert: { type: insert, spaces: insert === "dividers" && spaces === 1 ? 2 : spaces },
       finish,
       logo: logoImg,
@@ -150,7 +188,7 @@ export function MockupStudio() {
       logoScale: scale,
       print,
     }),
-    [style, mm, colour, custom, insideColour, insidePrint, insert, spaces, finish, logoImg, text, font, ink, scale, print],
+    [style, mm, colour, custom, insideColour, insidePrint, insert, spaces, artImg, artMode, artScale, windowAt, product, productColour, finish, logoImg, text, font, ink, scale, print],
   );
 
   // Clean up the logo (remove a plain background, trim) whenever it or the option changes.
@@ -194,6 +232,24 @@ export function MockupStudio() {
     };
     setDims({ l: conv(dims.l), w: conv(dims.w), h: conv(dims.h) });
     setUnits(u);
+  }
+
+  function onArt(f: File | null) {
+    setError("");
+    if (!f) {
+      setArtFile(null);
+      setArtImg(null);
+      return;
+    }
+    if (f.size > MAX_LOGO) return setError("That design is over 8 MB. Try a smaller JPG or PNG.");
+    if (!/^image\/(png|jpe?g|svg\+xml|webp)$/.test(f.type)) return setError("The 3D view can show PNG, JPG, SVG or WebP designs. You can send PDF or AI files by email after you submit.");
+    const img = new Image();
+    img.onload = () => {
+      setArtFile(f);
+      setArtImg(img);
+    };
+    img.onerror = () => setError("We couldn't read that image. Try a PNG or JPG.");
+    img.src = URL.createObjectURL(f);
   }
 
   function onLogo(f: File | null) {
@@ -251,6 +307,9 @@ export function MockupStudio() {
           logo_ink: INKS.find((i) => i.id === ink)!.name,
           logo_on: [print.top && "Top", print.front && "Front", print.sides && "Sides"].filter(Boolean).join(", ") || "None",
           brand_text: logoImg ? "" : text,
+          artwork_layout: artImg ? ART_MODES.find((a) => a.id === artMode)!.name : "",
+          window: windowAt === "none" ? "" : WINDOWS.find((w) => w.id === windowAt)!.name,
+          product: product === "none" ? "" : `${PRODUCTS.find((x) => x.id === product)!.name}, ${PRODUCT_COLOURS.find((c) => c.id === productColour)!.name}`,
           name,
           email,
           message,
@@ -259,6 +318,7 @@ export function MockupStudio() {
         },
         logoFile,
         snap ? new File([snap], "3d-mockup.jpg", { type: "image/jpeg" }) : null,
+        artFile,
       );
       setState("done");
     } catch (err) {
@@ -368,10 +428,45 @@ export function MockupStudio() {
                 </div>
               </div>
             </div>
+            {style !== "shipping" && (
+              <>
+                <span className="mini">Window</span>
+                <div className="chips">
+                  {WINDOWS.filter((w) => !(style === "tuck" && w.id === "front")).map((w) => (
+                    <button key={w.id} type="button" className="chip" aria-pressed={windowAt === w.id} onClick={() => setWindowAt(w.id)}>
+                      {w.name}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </fieldset>
 
           <fieldset className="field">
-            <legend className="lbl">4. Your logo</legend>
+            <legend className="lbl">4. Full design (optional)</legend>
+            <input type="file" accept=".png,.jpg,.jpeg,.svg,.webp" aria-label="Upload a full design" onChange={(e) => onArt(e.target.files?.[0] ?? null)} />
+            <span className="hint">Got a full print design, photo or pattern? Upload it to cover the box. Your logo goes on top.</span>
+            {artImg && (
+              <>
+                <div className="chips">
+                  {ART_MODES.map((a) => (
+                    <button key={a.id} type="button" className="chip" aria-pressed={artMode === a.id} onClick={() => setArtMode(a.id)}>
+                      {a.name}
+                    </button>
+                  ))}
+                </div>
+                {artMode === "pattern" && (
+                  <label className="range">
+                    <span className="mini">Pattern size</span>
+                    <input type="range" min={0.15} max={1.6} step={0.01} value={artScale} onChange={(e) => setArtScale(parseFloat(e.target.value))} />
+                  </label>
+                )}
+              </>
+            )}
+          </fieldset>
+
+          <fieldset className="field">
+            <legend className="lbl">5. Your logo</legend>
             <input type="file" accept=".png,.jpg,.jpeg,.svg,.webp" aria-label="Upload your logo" onChange={(e) => onLogo(e.target.files?.[0] ?? null)} />
             {!logoImg && (
               <input aria-label="Or type your brand name" placeholder="No logo yet? Type your brand name" value={text} maxLength={40} onChange={(e) => setText(e.target.value)} />
@@ -408,7 +503,7 @@ export function MockupStudio() {
           </fieldset>
 
           <fieldset className="field">
-            <legend className="lbl">5. Inside the box</legend>
+            <legend className="lbl">6. Inside the box</legend>
             <span className="mini">Inside colour</span>
             <div className="swatches">
               {INSIDE_COLOURS.map((c) => (
@@ -475,6 +570,34 @@ export function MockupStudio() {
             )}
           </fieldset>
 
+          <fieldset className="field">
+            <legend className="lbl">7. Put your product in</legend>
+            <div className="chips">
+              {PRODUCTS.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={product === x.id}
+                  onClick={() => {
+                    setProduct(x.id);
+                    if (x.id !== "none") lookInside();
+                  }}
+                >
+                  {x.name}
+                </button>
+              ))}
+            </div>
+            {product !== "none" && product !== "carton" && (
+              <div className="swatches">
+                {PRODUCT_COLOURS.filter((c) => product !== "tube" || (c.id !== "clear" && c.id !== "amber")).map((c) => (
+                  <button key={c.id} type="button" className="sw" style={{ background: c.hex }} aria-pressed={productColour === c.id} aria-label={c.name} title={c.name} onClick={() => setProductColour(c.id)} />
+                ))}
+              </div>
+            )}
+            <span className="hint">One goes in each space of your insert, so you can check the fit.</span>
+          </fieldset>
+
           {state === "done" ? (
             <div className="studio-done" aria-live="polite">
               <h3>Thanks, your design is with us.</h3>
@@ -485,7 +608,7 @@ export function MockupStudio() {
             </div>
           ) : (
             <form className="studio-send" onSubmit={submit} noValidate>
-              <span className="lbl">6. Send it to us for a free quote</span>
+              <span className="lbl">8. Send it to us for a free quote</span>
               <div className="chips" role="group" aria-label="Quantity">
                 {QUANTITIES.map((q) => (
                   <button key={q} type="button" className="chip" aria-pressed={quantity === q} onClick={() => setQuantity(q)}>
