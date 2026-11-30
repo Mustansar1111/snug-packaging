@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { og } from "@/lib/site";
-import { PageHero } from "@/components/PageHero";
+import { MockupHero } from "@/components/MockupHero";
 import { MockupStudio } from "@/components/MockupStudio";
 import { MockupBand, Process, QuoteSection } from "@/components/sections";
 
@@ -15,11 +15,7 @@ export const metadata: Metadata = {
 export default function FreeMockupPage() {
   return (
     <>
-      <PageHero
-        crumb="Free 3D mockup"
-        title="Free 3D mockup of your custom box."
-        lede="Pick a box style, add your size, colour and logo, and see it in 3D right here. Turn it around, open it, download a picture, then send it to us for a free quote."
-      />
+      <MockupHero />
       <MockupStudio />
       <MockupBand />
       <Process />
