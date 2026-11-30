@@ -2,11 +2,13 @@
  * Sends a quote or mockup request to /api/lead. On Cloudflare, worker/index.ts emails it to the sales inbox.
  * This only works on the deployed site or under `npx wrangler dev` (not in `next dev`).
  */
-export async function submitLead(formName: "quote" | "mockup", fields: Record<string, string>, file?: File | null): Promise<void> {
+export async function submitLead(formName: "quote" | "mockup", fields: Record<string, string>, file?: File | null, snapshot?: File | null): Promise<void> {
   const data = new FormData();
   data.append("form-name", formName);
   Object.entries(fields).forEach(([k, v]) => data.append(k, v));
   if (file) data.append("artwork", file);
+  // A picture of the 3D mockup the visitor built on /free-mockup.
+  if (snapshot) data.append("snapshot", snapshot);
   let res: Response;
   try {
     res = await fetch("/api/lead", { method: "POST", body: data });

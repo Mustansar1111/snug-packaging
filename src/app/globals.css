@@ -769,3 +769,60 @@ html, body { overflow-x: clip; }
   .hb-tile { height: 112px; padding: 4px 4px 8px; font-size: 10.5px; border-radius: 14px; }
   .hb-scene > * { scale: .55; }
 }
+
+/* 3D mockup tool (/free-mockup) */
+.studio-band { padding-top: 48px; }
+.studio { display: grid; grid-template-columns: 1.15fr .85fr; gap: 32px; align-items: start; }
+.studio-view { position: sticky; top: 96px; display: grid; gap: 12px; }
+.studio-canvas { position: relative; height: min(620px, 72vh); border-radius: 24px; overflow: hidden; touch-action: none; cursor: grab;
+  background: radial-gradient(120% 90% at 50% 20%, #fffdfb 0%, #f1eaf2 55%, #e4d8e6 100%); border: 1px solid var(--line); }
+.studio-canvas:active { cursor: grabbing; }
+.studio-canvas canvas { display: block; width: 100%; height: 100%; }
+.studio-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #66596d; font-size: 15px; }
+.studio-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-bar .chip { padding: 9px 13px; font-size: 13.5px; }
+.studio-bar .chip:disabled { opacity: .5; cursor: default; }
+.studio-hint { font-size: 13px; color: var(--muted); }
+.studio-panel { display: grid; gap: 22px; }
+.studio-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.studio-panel legend { padding: 0; margin-bottom: 8px; }
+.studio-panel .chip { padding: 9px 12px; font-size: 13.5px; }
+.style-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.style-pick button { text-align: left; display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; }
+.style-pick button b { font-size: 14.5px; }
+.style-pick button span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.style-pick button[aria-pressed="true"] { border-color: var(--plum); box-shadow: inset 0 0 0 1px var(--plum); background: var(--plum-soft); }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.sw { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); cursor: pointer; position: relative; padding: 0; }
+.sw.kraft { background-image: repeating-linear-gradient(35deg, rgb(0 0 0 / .06) 0 2px, transparent 2px 5px) !important; background-color: #b98a5a !important; }
+.sw[aria-pressed="true"] { outline: 2.5px solid var(--plum); outline-offset: 2px; }
+.sw.custom { background-image: conic-gradient(from 0deg, #f66, #fd5, #6d6, #5cf, #a6f, #f66) !important; }
+.sw.custom[aria-pressed="true"] { background-image: none !important; }
+.sw.custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.studio-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 4px; }
+.studio-two > * { display: grid; gap: 6px; align-content: start; }
+.mini { font: 500 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.range input { width: 100%; accent-color: var(--plum); }
+.studio-panel .field { gap: 8px; }
+.studio-send { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
+.studio-send .btn { justify-content: center; }
+.studio-send .hint, .studio-panel .hint { font-size: 12.5px; color: var(--muted); }
+.studio-done { padding-top: 18px; border-top: 1px solid var(--line); }
+.studio-done h3 { font-size: 22px; }
+.studio-done p { color: var(--muted); margin-top: 8px; }
+@media (max-width: 960px) {
+  .studio { grid-template-columns: 1fr; gap: 20px; }
+  .studio-canvas { height: 380px; }
+}
+/* Phones: the box stays pinned under the header while you scroll through the options, so every change shows. */
+@media (max-width: 860px) {
+  .studio-view { top: 54px; z-index: 5; background: var(--paper); padding-top: 6px; padding-bottom: 8px; gap: 8px; margin-inline: -4px; padding-inline: 4px; }
+  .studio-canvas { height: 38vh; min-height: 230px; border-radius: 18px; }
+  .studio-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .studio-bar .chip { flex: none; }
+  .studio-hint { display: none; }
+}
+@media (max-width: 480px) { .studio-two { grid-template-columns: 1fr; } }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.check input { width: 18px !important; height: 18px; padding: 0 !important; accent-color: var(--plum); }

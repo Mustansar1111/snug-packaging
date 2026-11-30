@@ -34,6 +34,11 @@ const LABELS: Record<string, string> = {
   dimensions: "Size (L × W × H)",
   units: "Units",
   finish: "Finish",
+  colour: "Box colour",
+  inside: "Inside",
+  logo_ink: "Logo colour",
+  logo_on: "Logo printed on",
+  brand_text: "Brand name (no logo file)",
   name: "Name",
   email: "Email",
   phone: "Phone",
@@ -95,15 +100,26 @@ async function handleLead(request: Request, env: Env): Promise<Response> {
     rows.push(["Artwork", `${file.name} (attached)`]);
   }
 
+  // The 3D mockup the visitor built on /free-mockup, as a JPEG.
+  const snap = form.get("snapshot");
+  let snapshot = false;
+  if (snap && typeof snap !== "string" && snap.size > 0 && snap.size <= MAX_FILE && snap.type === "image/jpeg") {
+    attachments.push({ content: await snap.arrayBuffer(), filename: "3d-mockup.jpg", type: "image/jpeg", disposition: "attachment" });
+    rows.push(["3D mockup", "3d-mockup.jpg (attached, built by the customer on the website)"]);
+    snapshot = true;
+  }
+
   const who = field("name") || email;
   const subject =
     kind === "mockup"
-      ? `Free mockup request from ${email}`
+      ? snapshot
+        ? `3D mockup + quote: ${field("quantity") || "?"} × ${field("style") || "box"} (${who})`
+        : `Free mockup request from ${email}`
       : `Quote request: ${field("quantity") || "?"} × ${field("style") || "packaging"} (${who})`;
 
   const text = rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n\nReply to this email to answer the customer directly.";
   const html =
-    `<h2 style="font-family:sans-serif">${escapeHtml(kind === "mockup" ? "New free mockup request" : "New quote request")}</h2>` +
+    `<h2 style="font-family:sans-serif">${escapeHtml(kind === "mockup" ? (snapshot ? "New 3D mockup and quote request" : "New free mockup request") : "New quote request")}</h2>` +
     `<table style="font-family:sans-serif;border-collapse:collapse">` +
     rows
       .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#666;vertical-align:top">${escapeHtml(k)}</td><td style="padding:4px 0;white-space:pre-wrap">${escapeHtml(v)}</td></tr>`)
