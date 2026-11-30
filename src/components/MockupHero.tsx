@@ -28,6 +28,39 @@ function Mark({ small }: { small?: boolean }) {
   );
 }
 
+/** The small CSS 3D box (with lid, insert and logo) used in the free mockup hero and the tool band. */
+export function MiniBox() {
+  return (
+    <div className="mh-box" style={{ "--L": `${L}px`, "--W": `${W}px`, "--H": `${H}px` } as React.CSSProperties}>
+      <div className="mh-f mh-front">
+        <Mark small />
+      </div>
+      <div className="mh-f mh-back" />
+      <div className="mh-f mh-right" />
+      <div className="mh-f mh-left" />
+      <div className="mh-f mh-bottom" />
+      <div className="mh-i mh-front" />
+      <div className="mh-i mh-back" />
+      <div className="mh-i mh-right" />
+      <div className="mh-i mh-left" />
+      <div className="mh-i mh-floor">
+        {[0, 1, 2, 3].map((n) => (
+          <span key={n} className="mh-cavity">
+            <span className="mh-jar" />
+          </span>
+        ))}
+      </div>
+      <div className="mh-hinge">
+        <div className="mh-lid mh-out">
+          <Mark />
+          <span className="mh-shine" />
+        </div>
+        <div className="mh-lid mh-in" />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Hero for /free-mockup. The heading and intro rise in with CSS (so they paint at once and never hold back
  * the page). Beside them, a small 3D box acts out what the tool below does, on a loop with GSAP: colours are
@@ -162,33 +195,7 @@ export function MockupHero() {
         <div className="mh-stage" ref={stage} aria-hidden="true">
           <div className="mh-scene">
             <div className="mh-tilt">
-              <div className="mh-box" style={{ "--L": `${L}px`, "--W": `${W}px`, "--H": `${H}px` } as React.CSSProperties}>
-                <div className="mh-f mh-front">
-                  <Mark small />
-                </div>
-                <div className="mh-f mh-back" />
-                <div className="mh-f mh-right" />
-                <div className="mh-f mh-left" />
-                <div className="mh-f mh-bottom" />
-                <div className="mh-i mh-front" />
-                <div className="mh-i mh-back" />
-                <div className="mh-i mh-right" />
-                <div className="mh-i mh-left" />
-                <div className="mh-i mh-floor">
-                  {[0, 1, 2, 3].map((n) => (
-                    <span key={n} className="mh-cavity">
-                      <span className="mh-jar" />
-                    </span>
-                  ))}
-                </div>
-                <div className="mh-hinge">
-                  <div className="mh-lid mh-out">
-                    <Mark />
-                    <span className="mh-shine" />
-                  </div>
-                  <div className="mh-lid mh-in" />
-                </div>
-              </div>
+              <MiniBox />
               <div className="mh-shadow" />
             </div>
           </div>

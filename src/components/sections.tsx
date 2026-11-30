@@ -5,7 +5,7 @@ import { regions } from "@/data/regions";
 import { RegionArt } from "@/components/RegionArt";
 import { site } from "@/lib/site";
 import { QuoteForm } from "./QuoteForm";
-import { MockupForm } from "./MockupForm";
+import { MiniBox } from "./MockupHero";
 import { withLinks } from "@/lib/withLinks";
 
 export function JsonLd({ data }: { data: object }) {
@@ -222,24 +222,43 @@ export function RegionsBand() {
   );
 }
 
+/** Promotes the free 3D design tool: copy and links on the left, a small 3D box that changes colour and opens on the right. */
 export function MockupBand() {
   return (
-    <section className="block band samples" id="mockup">
+    <section className="block band tool-band" id="mockup">
       <div className="wrap">
-        <div className="card">
-          <div>
-            <p className="eyebrow">Free 3D mockup</p>
-            <h2 style={{ marginTop: 10 }}>See your box before you pay a thing.</h2>
-            <p>Send us your logo and our designers will put it on the box you have in mind, as a 3D mockup you can share with your team.</p>
+        <div className="tb-card">
+          <div className="tb-copy">
+            <p className="eyebrow">Free 3D design tool</p>
+            <h2>Design your box in 3D, right now.</h2>
+            <p>
+              Pick a style, type your size, add your logo or full artwork, then turn it around, open it and fill it with inserts. Download a
+              picture or send it to us for a free quote.
+            </p>
             <ul className="kit-mini">
-              <li>No payment</li>
-              <li>No account</li>
-              <li>Your own logo</li>
+              <li>9 box styles</li>
+              <li>Your logo and artwork</li>
+              <li>Inserts, windows and foil</li>
+              <li>Free, no account</li>
             </ul>
+            <div className="ctas">
+              <Link className="btn btn-apricot" href="/free-mockup#mockup-tool">
+                Start designing →
+              </Link>
+              <Link className="btn btn-ghost" href="/quote">
+                Get a quote
+              </Link>
+            </div>
           </div>
-          <div>
-            <MockupForm />
-          </div>
+          <Link className="tb-stage" href="/free-mockup#mockup-tool" aria-label="Open the free 3D design tool" tabIndex={-1}>
+            <span className="tb-scene" aria-hidden="true">
+              <span className="mh-tilt">
+                <MiniBox />
+                <span className="mh-shadow" />
+              </span>
+            </span>
+            <span className="tb-badge">Try it live ↗</span>
+          </Link>
         </div>
       </div>
     </section>

@@ -32,6 +32,7 @@ const menus: Record<string, { href: string; label: string }[]> = {
 };
 
 const links = [
+  { href: "/", label: "Home" },
   { href: "/packaging", label: "Packaging" },
   { href: "/industries", label: "Industries" },
   { href: "/how-it-works", label: "How it works" },
@@ -68,7 +69,7 @@ export function Header({ phone, email, social = {} }: { phone?: string; email?: 
     e.preventDefault();
     setOpenMenu(href);
   };
-  const current = (href: string) => (pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined);
+  const current = (href: string) => (pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "page" : undefined);
 
   return (
     <header className="site-head band">
