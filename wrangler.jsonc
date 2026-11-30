@@ -22,5 +22,16 @@
     "LEADS_TO": "snugpackaging@gmail.com",
     "LEADS_FROM": "quotes@snugpackaging.com"
   },
+  // Preview builds (pull requests) use the same inbox, since it is the only verified Email Routing destination.
+  // Test quotes sent from a preview link land in the normal inbox.
+  "previews": {
+    "vars": {
+      "LEADS_TO": "snugpackaging@gmail.com",
+      "LEADS_FROM": "quotes@snugpackaging.com"
+    },
+    "send_email": [
+      { "name": "LEADS", "allowed_destination_addresses": ["snugpackaging@gmail.com"] }
+    ]
+  },
   "observability": { "enabled": true }
 }
