@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { submitLead } from "@/lib/submitLead";
 import { quoteReply, quoteReplyDays } from "@/lib/promise";
-import type { BoxStyle, Finish, LogoInk, MockupConfig, MockupScene } from "@/lib/mockup3d";
+import type { BoxStyle, Finish, InsertType, LogoInk, MockupConfig, MockupScene } from "@/lib/mockup3d";
 
 type Unit = "in" | "cm" | "mm";
 const MM_PER: Record<Unit, number> = { in: 25.4, cm: 10, mm: 1 };
@@ -40,6 +40,29 @@ const FINISHES: { id: Finish; name: string }[] = [
   { id: "soft", name: "Soft-touch" },
 ];
 
+const INSIDE_COLOURS = [
+  { name: "White", hex: "#f4f1ec" },
+  { name: "Kraft", hex: "#b98a5a", kraft: true },
+  { name: "Black", hex: "#1b1a1d" },
+  { name: "Mulberry", hex: "#5a2150" },
+  { name: "Navy", hex: "#1f2c4c" },
+  { name: "Blush", hex: "#ecc6c2" },
+  { name: "Apricot", hex: "#f2a25a" },
+];
+
+const INSIDE_PRINTS: { id: MockupConfig["inside"]["print"]; name: string }[] = [
+  { id: "none", name: "Plain" },
+  { id: "logo", name: "Logo inside the lid" },
+  { id: "pattern", name: "Logo pattern all over" },
+];
+
+const INSERTS: { id: InsertType; name: string }[] = [
+  { id: "none", name: "No insert" },
+  { id: "dividers", name: "Card dividers" },
+  { id: "foam", name: "Foam with cut-outs" },
+  { id: "card", name: "Card insert with cut-outs" },
+];
+
 const QUANTITIES = ["100", "250", "500", "1,000", "2,500+", "Not sure"];
 const MAX_LOGO = 8 * 1024 * 1024;
 
@@ -61,7 +84,10 @@ export function MockupStudio() {
   const touched = useRef(false);
   const [colour, setColour] = useState(COLOURS[0]);
   const [custom, setCustom] = useState("#2f6f73");
-  const [inside, setInside] = useState<"white" | "kraft">("white");
+  const [insideColour, setInsideColour] = useState<{ name: string; hex: string; kraft?: boolean }>(INSIDE_COLOURS[0]);
+  const [insidePrint, setInsidePrint] = useState<MockupConfig["inside"]["print"]>("none");
+  const [insert, setInsert] = useState<InsertType>("none");
+  const [spaces, setSpaces] = useState(4);
   const [finish, setFinish] = useState<Finish>("matte");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoSrc, setLogoSrc] = useState<HTMLImageElement | null>(null);
@@ -114,7 +140,8 @@ export function MockupStudio() {
       mm,
       colour: colour.name === "Custom" ? custom : colour.hex,
       kraft: !!colour.kraft,
-      inside,
+      inside: { colour: insideColour.hex, kraft: !!insideColour.kraft, print: insidePrint },
+      insert: { type: insert, spaces: insert === "dividers" && spaces === 1 ? 2 : spaces },
       finish,
       logo: logoImg,
       text,
@@ -123,7 +150,7 @@ export function MockupStudio() {
       logoScale: scale,
       print,
     }),
-    [style, mm, colour, custom, inside, finish, logoImg, text, font, ink, scale, print],
+    [style, mm, colour, custom, insideColour, insidePrint, insert, spaces, finish, logoImg, text, font, ink, scale, print],
   );
 
   // Clean up the logo (remove a plain background, trim) whenever it or the option changes.
@@ -143,6 +170,12 @@ export function MockupStudio() {
   useEffect(() => {
     engine.current?.setOpen(open);
   }, [open, ready]);
+
+  /** Open the box and look down into it, so inside changes show straight away. */
+  function lookInside() {
+    setOpen(true);
+    engine.current?.rotateTo("inside");
+  }
 
   function pickStyle(s: BoxStyle) {
     setStyle(s);
@@ -212,7 +245,8 @@ export function MockupStudio() {
           dimensions: `${fmt(mm.l, units)} × ${fmt(mm.w, units)} × ${fmt(mm.h, units)} ${units}`,
           units,
           colour: colour.name === "Custom" ? `Custom ${custom}` : colour.name,
-          inside: inside === "kraft" ? "Kraft" : "White",
+          inside: `${insideColour.name}, ${INSIDE_PRINTS.find((i) => i.id === insidePrint)!.name.toLowerCase()}`,
+          insert: insert === "none" ? "" : `${INSERTS.find((i) => i.id === insert)!.name}, ${insert === "dividers" && spaces === 1 ? 2 : spaces} spaces`,
           finish: FINISHES.find((f) => f.id === finish)!.name,
           logo_ink: INKS.find((i) => i.id === ink)!.name,
           logo_on: [print.top && "Top", print.front && "Front", print.sides && "Sides"].filter(Boolean).join(", ") || "None",
@@ -242,11 +276,14 @@ export function MockupStudio() {
           <div className="studio-canvas" ref={host} aria-label={`3D view of your ${st.name.toLowerCase()}. Drag to turn it.`} role="img">
             {ready === "loading" && <p className="studio-msg">Loading your box…</p>}
             {ready === "nogl" && <p className="studio-msg">Your browser can&apos;t show 3D here. Fill in the details and we&apos;ll email you the mockup instead.</p>}
+            {ready === "ok" && (
+              <button type="button" className="btn btn-apricot studio-open" aria-pressed={open} onClick={() => (open ? setOpen(false) : lookInside())}>
+                {open ? "Close the box" : "Open the box and look inside"}
+              </button>
+            )}
           </div>
           <div className="studio-bar">
-            <button type="button" className="chip" aria-pressed={open} onClick={() => setOpen((o) => !o)}>
-              {open ? "Close the box" : "Open the box"}
-            </button>
+            <button type="button" className="chip" onClick={lookInside}>Inside</button>
             <button type="button" className="chip" onClick={() => engine.current?.rotateTo("front")}>Front</button>
             <button type="button" className="chip" onClick={() => engine.current?.rotateTo("top")}>Top</button>
             <button type="button" className="chip" onClick={() => engine.current?.rotateTo("angle")}>Angle</button>
@@ -321,16 +358,6 @@ export function MockupStudio() {
             </div>
             <div className="studio-two">
               <div>
-                <span className="mini">Inside</span>
-                <div className="chips">
-                  {(["white", "kraft"] as const).map((v) => (
-                    <button key={v} type="button" className="chip" aria-pressed={inside === v} onClick={() => setInside(v)}>
-                      {v === "white" ? "White" : "Kraft"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
                 <span className="mini">Finish</span>
                 <div className="chips">
                   {FINISHES.map((f) => (
@@ -380,6 +407,74 @@ export function MockupStudio() {
             </div>
           </fieldset>
 
+          <fieldset className="field">
+            <legend className="lbl">5. Inside the box</legend>
+            <span className="mini">Inside colour</span>
+            <div className="swatches">
+              {INSIDE_COLOURS.map((c) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  className={c.kraft ? "sw kraft" : "sw"}
+                  style={{ background: c.hex }}
+                  aria-pressed={insideColour.name === c.name}
+                  aria-label={`Inside ${c.name}`}
+                  title={c.name}
+                  onClick={() => {
+                    setInsideColour(c);
+                    lookInside();
+                  }}
+                />
+              ))}
+            </div>
+            <span className="mini">Print inside</span>
+            <div className="chips">
+              {INSIDE_PRINTS.map((i) => (
+                <button
+                  key={i.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={insidePrint === i.id}
+                  onClick={() => {
+                    setInsidePrint(i.id);
+                    lookInside();
+                  }}
+                >
+                  {i.name}
+                </button>
+              ))}
+            </div>
+            <span className="mini">Insert</span>
+            <div className="chips">
+              {INSERTS.map((i) => (
+                <button
+                  key={i.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={insert === i.id}
+                  onClick={() => {
+                    setInsert(i.id);
+                    lookInside();
+                  }}
+                >
+                  {i.name}
+                </button>
+              ))}
+            </div>
+            {insert !== "none" && (
+              <>
+                <span className="mini">Spaces for products</span>
+                <div className="chips">
+                  {(insert === "dividers" ? [2, 3, 4, 6, 9] : [1, 2, 3, 4, 6]).map((n) => (
+                    <button key={n} type="button" className="chip" aria-pressed={spaces === n || (insert === "dividers" && n === 2 && spaces === 1)} onClick={() => setSpaces(n)}>
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </fieldset>
+
           {state === "done" ? (
             <div className="studio-done" aria-live="polite">
               <h3>Thanks, your design is with us.</h3>
@@ -390,7 +485,7 @@ export function MockupStudio() {
             </div>
           ) : (
             <form className="studio-send" onSubmit={submit} noValidate>
-              <span className="lbl">5. Send it to us for a free quote</span>
+              <span className="lbl">6. Send it to us for a free quote</span>
               <div className="chips" role="group" aria-label="Quantity">
                 {QUANTITIES.map((q) => (
                   <button key={q} type="button" className="chip" aria-pressed={quantity === q} onClick={() => setQuantity(q)}>

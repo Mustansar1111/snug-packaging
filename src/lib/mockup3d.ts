@@ -12,6 +12,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 export type BoxStyle = "mailer" | "tuck" | "rigid" | "shipping";
 export type LogoInk = "original" | "white" | "black" | "gold" | "silver";
 export type Finish = "matte" | "gloss" | "soft";
+export type InsertType = "none" | "dividers" | "foam" | "card";
 
 export type MockupConfig = {
   style: BoxStyle;
@@ -19,7 +20,10 @@ export type MockupConfig = {
   mm: { l: number; w: number; h: number };
   colour: string;
   kraft: boolean;
-  inside: "white" | "kraft";
+  /** Inside board colour and print: a logo inside the lid, or a small logo pattern on every inside face. */
+  inside: { colour: string; kraft: boolean; print: "none" | "logo" | "pattern" };
+  /** What sits inside: card dividers, foam or a card platform with product cut-outs. */
+  insert: { type: InsertType; spaces: number };
   finish: Finish;
   /** The logo, already trimmed and with its background removed (see MockupStudio). */
   logo: HTMLCanvasElement | null;
@@ -324,17 +328,53 @@ class Kit {
     return this.track(m);
   }
 
-  plain(kind: "outside" | "inside" | "edge") {
+  plain(kind: "outside" | "edge") {
     const c = this.cfg;
-    const insideKraft = c.inside === "kraft" || c.kraft;
-    if (kind === "inside" && insideKraft) {
-      const cv = document.createElement("canvas");
-      cv.width = cv.height = 512;
-      paintBoard(cv.getContext("2d")!, 512, 512, KRAFT, true);
-      return this.track(new THREE.MeshStandardMaterial({ map: this.track(tex(cv)), roughness: 0.9 }));
-    }
-    const colour = kind === "inside" ? "#f4f1ec" : kind === "edge" ? (c.style === "rigid" ? (c.kraft ? KRAFT : c.colour) : insideKraft ? "#c79c6c" : "#ece6dc") : c.kraft ? KRAFT : c.colour;
+    const colour = kind === "edge" ? (c.style === "rigid" ? (c.kraft ? KRAFT : c.colour) : c.inside.kraft || c.kraft ? "#c79c6c" : "#ece6dc") : c.kraft ? KRAFT : c.colour;
     return this.track(new THREE.MeshStandardMaterial({ color: colour, roughness: 0.85 }));
+  }
+
+  /**
+   * The inside of a w × h face: inside colour, the logo pattern if chosen, and for a lid (lid = true) the logo
+   * in the middle. Lids are turned 180° so the logo reads the right way up when the lid is open.
+   */
+  inner(w = 1, h = 1, lid = false) {
+    const c = this.cfg, ins = c.inside;
+    const base = ins.kraft ? KRAFT : ins.colour;
+    const hasMark = !!(c.logo || c.text.trim());
+    const ink = isDark(base) ? "rgba(255,255,255,0.9)" : "rgba(29,20,34,0.85)";
+    if (lid && ins.print === "logo" && hasMark) {
+      const long = 1024;
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(64, Math.round(w >= h ? long : (long * w) / h));
+      cv.height = Math.max(64, Math.round(h >= w ? long : (long * h) / w));
+      const g = cv.getContext("2d")!;
+      paintBoard(g, cv.width, cv.height, base, ins.kraft);
+      g.translate(cv.width / 2, cv.height / 2);
+      g.rotate(Math.PI);
+      const sc = c.logoScale * 0.9;
+      const plainInk = c.ink === "original" ? null : c.ink === "white" || c.ink === "black" ? INK[c.ink] : ink;
+      drawMark(g, c, 0, 0, cv.width * sc, cv.height * Math.min(0.85, sc * 1.1), plainInk);
+      return this.track(new THREE.MeshStandardMaterial({ map: this.track(tex(cv)), roughness: 0.8 }));
+    }
+    // A 512px tile covers half a scene unit, so the pattern is the same size on every face.
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 512;
+    const g = cv.getContext("2d")!;
+    paintBoard(g, 512, 512, base, ins.kraft);
+    if (ins.print === "pattern" && hasMark) {
+      g.globalAlpha = 0.5;
+      for (const [x, y] of [[128, 128], [384, 384]] as const) drawMark(g, c, x, y, 170, 110, ink);
+      g.globalAlpha = 1;
+    }
+    const t = this.track(tex(cv));
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(Math.max(w * 2, 0.2), Math.max(h * 2, 0.2));
+    if (lid) {
+      t.center.set(0.5, 0.5);
+      t.rotation = Math.PI;
+    }
+    return this.track(new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }));
   }
 
   /** Cuts a thumb notch into the panel's faces (tuck box fronts). */
@@ -350,7 +390,7 @@ class Kit {
   panel(w: number, h: number, outside: THREE.Material, inside?: THREE.Material, thick = this.t) {
     const geo = this.track(new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(h, 0.001), thick));
     const edge = this.plain("edge");
-    const mesh = new THREE.Mesh(geo, [edge, edge, edge, edge, outside, inside ?? this.plain("inside")]);
+    const mesh = new THREE.Mesh(geo, [edge, edge, edge, edge, outside, inside ?? this.inner(w, h)]);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const foil = this.foils.get(outside);
@@ -382,7 +422,7 @@ function at<T extends THREE.Object3D>(o: T, x: number, y: number, z: number) {
 function tray(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: number, sideMark = cfg.print.sides, frontMark = cfg.print.front, thumbNotch = false) {
   const g = new THREE.Group();
   g.add(at(FACE.down(k.panel(L, W, k.plain("outside"))), 0, t / 2, 0));
-  const front = k.printed(L, H, frontMark, 0.8), frontIn = k.plain("inside");
+  const front = k.printed(L, H, frontMark, 0.8), frontIn = k.inner(L, H);
   if (thumbNotch) k.notch(L, H, front, frontIn);
   g.add(at(FACE.front(k.panel(L, H, front, frontIn)), 0, H / 2, W / 2 - t / 2));
   g.add(at(FACE.back(k.panel(L, H, k.printed(L, H, sideMark, 0.6))), 0, H / 2, -W / 2 + t / 2));
@@ -399,7 +439,7 @@ const part = (open: number, a: number, b: number) => ease(Math.min(1, Math.max(0
 function mailer(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: number): Built {
   const group = tray(k, cfg, L, W, H, t);
   const lid = at(new THREE.Group(), 0, H, -W / 2);
-  lid.add(at(FACE.up(k.panel(L, W, k.printed(L, W, cfg.print.top))), 0, t / 2, W / 2));
+  lid.add(at(FACE.up(k.panel(L, W, k.printed(L, W, cfg.print.top), k.inner(L, W, true))), 0, t / 2, W / 2));
   // Front tuck flap: tucks inside the front wall when closed.
   const fh = H * 0.82;
   const flap = at(new THREE.Group(), 0, 0, W);
@@ -408,7 +448,7 @@ function mailer(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: n
   // Dust flaps on the lid's sides fold down inside the side walls.
   for (const s of [1, -1]) {
     const d = at(new THREE.Group(), s * (L / 2 - 2.5 * t), 0, W / 2);
-    const p = k.panel(W * 0.8, H * 0.7, k.plain("inside"));
+    const p = k.panel(W * 0.8, H * 0.7, k.inner());
     p.rotation.y = (s * Math.PI) / 2;
     d.add(at(p, 0, -H * 0.35, 0));
     lid.add(d);
@@ -427,7 +467,7 @@ function mailer(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: n
 function tuck(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: number): Built {
   const group = tray(k, cfg, L, W, H, t, cfg.print.sides, cfg.print.front || cfg.print.top, true);
   const lid = at(new THREE.Group(), 0, H, -W / 2);
-  lid.add(at(FACE.up(k.panel(L, W, k.printed(L, W, cfg.print.top, 0.75))), 0, t / 2, W / 2));
+  lid.add(at(FACE.up(k.panel(L, W, k.printed(L, W, cfg.print.top, 0.75), k.inner(L, W, true))), 0, t / 2, W / 2));
   const fh = Math.min(W * 0.55, H * 0.3);
   const flap = at(new THREE.Group(), 0, 0, W);
   flap.add(at(k.panel(L - 4 * t, fh, k.plain("outside")), 0, -fh / 2, -1.5 * t));
@@ -438,7 +478,7 @@ function tuck(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: num
   const dd = Math.min(L * 0.4, W * 0.5);
   for (const s of [1, -1]) {
     const d = at(new THREE.Group(), s * (L / 2 - t), H - t, 0);
-    d.add(at(FACE.up(k.panel(dd, W - 4 * t, k.plain("inside"))), -s * (dd / 2), 0, 0));
+    d.add(at(FACE.up(k.panel(dd, W - 4 * t, k.inner())), -s * (dd / 2), 0, 0));
     group.add(d);
     dusts.push(d);
   }
@@ -463,7 +503,7 @@ function rigid(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: nu
   const LL = L + 2 * (t + gap), WW = W + 2 * (t + gap);
   const D = Math.min(H * 0.42, Math.max(H * 0.25, Math.min(L, W) * 0.18));
   const lidIn = new THREE.Group();
-  lidIn.add(at(FACE.up(k.panel(LL, WW, k.printed(LL, WW, cfg.print.top))), 0, t / 2, 0));
+  lidIn.add(at(FACE.up(k.panel(LL, WW, k.printed(LL, WW, cfg.print.top), k.inner(LL, WW, true))), 0, t / 2, 0));
   lidIn.add(at(FACE.front(k.panel(LL, D, k.printed(LL, D, cfg.print.front, 0.9))), 0, -D / 2 + t, WW / 2 - t / 2));
   lidIn.add(at(FACE.back(k.panel(LL, D, k.plain("outside"))), 0, -D / 2 + t, -WW / 2 + t / 2));
   lidIn.add(at(FACE.right(k.panel(WW - 2 * t, D, k.plain("outside"))), LL / 2 - t / 2, -D / 2 + t, 0));
@@ -477,9 +517,12 @@ function rigid(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: nu
     group,
     disposables: k.disposables,
     pose(open) {
-      const up = part(open, 0, 0.6), tip = part(open, 0.35, 1);
-      lid.position.set(0, H + up * (D + H * 0.25) + tip * H * 0.15, -WW / 2 - tip * WW * 0.35);
-      lid.rotation.x = -tip * THREE.MathUtils.degToRad(60);
+      // Lift the lid off, then stand it up behind the base, so the logo inside the lid faces you.
+      const up = part(open, 0, 0.4), tip = part(open, 0.25, 1);
+      const lifted = H + up * D * 1.3;
+      const yEnd = D * 0.1 + 0.004, zEnd = -WW / 2 - D - 0.02;
+      lid.position.set(0, lifted * (1 - tip) + yEnd * tip + Math.sin(Math.PI * tip) * H * 0.35, -WW / 2 + (zEnd + WW / 2) * tip);
+      lid.rotation.x = -tip * THREE.MathUtils.degToRad(84);
     },
   };
 }
@@ -530,6 +573,95 @@ function shipping(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t:
 
 const BUILDERS = { mailer, tuck, rigid, shipping };
 
+/** Columns × rows for a number of product spaces. */
+const GRID: Record<number, [number, number]> = { 1: [1, 1], 2: [2, 1], 3: [3, 1], 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3] };
+
+let foamTile: HTMLCanvasElement | null = null;
+function foamTexture() {
+  if (!foamTile) {
+    foamTile = document.createElement("canvas");
+    foamTile.width = foamTile.height = 256;
+    const g = foamTile.getContext("2d")!;
+    const img = g.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = Math.random() * 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = n;
+      img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }
+  return foamTile;
+}
+
+/** The insert that sits on the floor of the box: dividers, or foam / card with a cut-out for each product. */
+function buildInsert(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: number): THREE.Group | null {
+  const { type, spaces } = cfg.insert;
+  if (type === "none") return null;
+  const g = new THREE.Group();
+  const iL = L - 2 * t - 0.004, iW = W - 2 * t - 0.004;
+  const [cols, rows] = GRID[spaces] ?? [2, 2];
+
+  if (type === "dividers") {
+    const hd = H * 0.86, dt = Math.max(t * 0.8, 0.005);
+    for (let i = 1; i < cols; i++) {
+      const p = k.panel(iW, hd, k.inner(iW, hd), k.inner(iW, hd), dt);
+      g.add(at(FACE.right(p), -iL / 2 + (iL * i) / cols, t + hd / 2, 0));
+    }
+    for (let j = 1; j < rows; j++) {
+      const p = k.panel(iL, hd, k.inner(iL, hd), k.inner(iL, hd), dt);
+      g.add(at(p, 0, t + hd / 2, -iW / 2 + (iW * j) / rows));
+    }
+    return g;
+  }
+
+  const foam = type === "foam";
+  const hp = Math.min(H * (foam ? 0.55 : 0.35), Math.max(L, W) * 0.5);
+  const shape = new THREE.Shape();
+  shape.moveTo(-iL / 2, -iW / 2);
+  shape.lineTo(iL / 2, -iW / 2);
+  shape.lineTo(iL / 2, iW / 2);
+  shape.lineTo(-iL / 2, iW / 2);
+  shape.closePath();
+  const cw = iL / cols, ch = iW / rows;
+  const m = Math.min(cw, ch) * 0.14;
+  const hw = cw / 2 - m, hh = ch / 2 - m;
+  const r = foam ? Math.min(hw, hh) * 0.35 : Math.min(hw, hh) * 0.08;
+  for (let i = 0; i < cols; i++)
+    for (let j = 0; j < rows; j++) {
+      const cx = -iL / 2 + cw * (i + 0.5), cy = -iW / 2 + ch * (j + 0.5);
+      const hole = new THREE.Path();
+      hole.moveTo(cx - hw + r, cy - hh);
+      hole.lineTo(cx + hw - r, cy - hh);
+      hole.quadraticCurveTo(cx + hw, cy - hh, cx + hw, cy - hh + r);
+      hole.lineTo(cx + hw, cy + hh - r);
+      hole.quadraticCurveTo(cx + hw, cy + hh, cx + hw - r, cy + hh);
+      hole.lineTo(cx - hw + r, cy + hh);
+      hole.quadraticCurveTo(cx - hw, cy + hh, cx - hw, cy + hh - r);
+      hole.lineTo(cx - hw, cy - hh + r);
+      hole.quadraticCurveTo(cx - hw, cy - hh, cx - hw + r, cy - hh);
+      shape.holes.push(hole);
+    }
+  const geo = k.track(new THREE.ExtrudeGeometry(shape, { depth: hp, bevelEnabled: false, curveSegments: 10 }));
+  let mat: THREE.Material;
+  if (foam) {
+    const bump = k.track(new THREE.CanvasTexture(foamTexture()));
+    bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    bump.repeat.set(6, 6);
+    mat = k.track(new THREE.MeshStandardMaterial({ color: "#232126", roughness: 1, bumpMap: bump, bumpScale: 1.2 }));
+  } else mat = k.inner(1, 1);
+  const block = new THREE.Mesh(geo, mat);
+  block.rotation.x = -Math.PI / 2;
+  block.position.y = t;
+  block.castShadow = block.receiveShadow = true;
+  g.add(block);
+  // The cut-outs have a floor, so the product sits a quarter of the way up.
+  const floor = new THREE.Mesh(k.track(new THREE.BoxGeometry(iL, hp * 0.25, iW)), mat);
+  floor.position.y = t + hp * 0.125;
+  floor.receiveShadow = true;
+  g.add(floor);
+  return g;
+}
+
 /** A soft dark patch right under the box, so it sits on the floor instead of floating. */
 function contactShadow(k: Kit, L: number, W: number) {
   const c = document.createElement("canvas");
@@ -570,7 +702,7 @@ export class MockupScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = THREE.VSMShadowMap;
     host.appendChild(this.renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -583,10 +715,10 @@ export class MockupScene {
     const key = new THREE.DirectionalLight("#fff6ee", 2.4);
     key.position.set(2, 6, 3);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.left = key.shadow.camera.bottom = -3;
     key.shadow.camera.right = key.shadow.camera.top = 3;
-    key.shadow.radius = 4;
+    key.shadow.radius = 12;
     key.shadow.blurSamples = 16;
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.01;
@@ -666,6 +798,8 @@ export class MockupScene {
     this.built = BUILDERS[cfg.style](kit, cfg, L, W, H, t);
     this.built.pose(this.open);
     this.built.group.add(contactShadow(kit, L, W));
+    const insert = buildInsert(kit, cfg, L, W, H, t);
+    if (insert) this.built.group.add(insert);
     this.scene.add(this.built.group);
     this.ground.position.y = 0;
     // Aim at the middle of the box, open and shut, and back the camera off far enough to fit it.
@@ -705,9 +839,10 @@ export class MockupScene {
     });
   }
 
-  rotateTo(view: "front" | "top" | "angle") {
+  rotateTo(view: "front" | "top" | "angle" | "inside") {
     const d = this.camera.position.distanceTo(this.controls.target);
-    const dir = view === "front" ? new THREE.Vector3(0, 0.12, 1) : view === "top" ? new THREE.Vector3(0, 1, 0.35) : new THREE.Vector3(0.55, 0.42, 0.75);
+    const dir =
+      view === "front" ? new THREE.Vector3(0, 0.12, 1) : view === "top" ? new THREE.Vector3(0, 1, 0.35) : view === "inside" ? new THREE.Vector3(0.25, 1, 0.75) : new THREE.Vector3(0.55, 0.42, 0.75);
     this.controls.autoRotate = false;
     this.camera.position.copy(this.controls.target).addScaledVector(dir.normalize(), d);
   }

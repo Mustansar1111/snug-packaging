@@ -36,6 +36,7 @@ const LABELS: Record<string, string> = {
   finish: "Finish",
   colour: "Box colour",
   inside: "Inside",
+  insert: "Insert",
   logo_ink: "Logo colour",
   logo_on: "Logo printed on",
   brand_text: "Brand name (no logo file)",
