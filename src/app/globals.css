@@ -824,3 +824,5 @@ html, body { overflow-x: clip; }
   .studio-hint { display: none; }
 }
 @media (max-width: 480px) { .studio-two { grid-template-columns: 1fr; } }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.check input { width: 18px !important; height: 18px; padding: 0 !important; accent-color: var(--plum); }

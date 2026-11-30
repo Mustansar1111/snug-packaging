@@ -64,7 +64,9 @@ export function MockupStudio() {
   const [inside, setInside] = useState<"white" | "kraft">("white");
   const [finish, setFinish] = useState<Finish>("matte");
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [logoImg, setLogoImg] = useState<HTMLImageElement | null>(null);
+  const [logoSrc, setLogoSrc] = useState<HTMLImageElement | null>(null);
+  const [cutBg, setCutBg] = useState(true);
+  const [logoImg, setLogoImg] = useState<HTMLCanvasElement | null>(null);
   const [text, setText] = useState("Your Brand");
   const [ink, setInk] = useState<LogoInk>("original");
   const [scale, setScale] = useState(0.55);
@@ -124,6 +126,16 @@ export function MockupStudio() {
     [style, mm, colour, custom, inside, finish, logoImg, text, font, ink, scale, print],
   );
 
+  // Clean up the logo (remove a plain background, trim) whenever it or the option changes.
+  useEffect(() => {
+    if (!logoSrc) return;
+    let alive = true;
+    import("@/lib/mockup3d").then(({ prepareLogo }) => alive && setLogoImg(prepareLogo(logoSrc, cutBg)));
+    return () => {
+      alive = false;
+    };
+  }, [logoSrc, cutBg]);
+
   useEffect(() => {
     if (ready === "ok") engine.current?.set(config);
   }, [config, ready]);
@@ -155,6 +167,7 @@ export function MockupStudio() {
     setError("");
     if (!f) {
       setLogoFile(null);
+      setLogoSrc(null);
       setLogoImg(null);
       return;
     }
@@ -166,7 +179,7 @@ export function MockupStudio() {
     const img = new Image();
     img.onload = () => {
       setLogoFile(f);
-      setLogoImg(img);
+      setLogoSrc(img);
     };
     img.onerror = () => setError("We couldn't read that image. Try a PNG or JPG.");
     img.src = url;
@@ -336,7 +349,12 @@ export function MockupStudio() {
             {!logoImg && (
               <input aria-label="Or type your brand name" placeholder="No logo yet? Type your brand name" value={text} maxLength={40} onChange={(e) => setText(e.target.value)} />
             )}
-            <span className="hint">PNG with a see-through background looks best. Nothing is uploaded until you send.</span>
+            {logoImg ? (
+              <label className="check">
+                <input type="checkbox" checked={cutBg} onChange={(e) => setCutBg(e.target.checked)} /> Remove the logo&apos;s background
+              </label>
+            ) : null}
+            <span className="hint">PNG, JPG or SVG. We remove a plain background for you. Nothing is uploaded until you send.</span>
             <div className="chips" role="group" aria-label="Logo colour">
               {INKS.map((i) => (
                 <button key={i.id} type="button" className="chip" aria-pressed={ink === i.id} onClick={() => setInk(i.id)}>
