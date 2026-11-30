@@ -9,9 +9,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-export type BoxStyle = "mailer" | "tuck" | "rigid" | "shipping";
+export type BoxStyle = "mailer" | "tuck" | "rigid" | "shipping" | "magnetic" | "sleeve" | "pillow" | "hexagon" | "display";
 export type LogoInk = "original" | "white" | "black" | "gold" | "silver";
 export type Finish = "matte" | "gloss" | "soft";
+export type SceneKind = "studio" | "desk" | "marble" | "shelf" | "dark";
 export type InsertType = "none" | "dividers" | "foam" | "card";
 export type ProductType = "none" | "jar" | "bottle" | "tube" | "carton";
 export type ArtMode = "cover" | "wrap" | "pattern";
@@ -42,11 +43,61 @@ export type MockupConfig = {
   window: "none" | "top" | "front";
   /** The customer's product, shown in each space of the insert. */
   product: { type: ProductType; colour: string };
+  /** Extra text, special logo finishes and finishing touches. */
+  extras: {
+    tagline: string;
+    website: string;
+    recycle: boolean;
+    logoFx: "print" | "spot" | "emboss" | "deboss";
+    ribbon: string | null;
+    sticker: boolean;
+    tissue: string | null;
+    tissueLogo: boolean;
+  };
 };
 
-type FaceOpts = { wrap?: { u0: number; P: number }; window?: boolean };
+type FaceOpts = { wrap?: { u0: number; P: number }; window?: boolean; face?: "top" | "front" | "back" | "side" };
 
-type Built = { group: THREE.Group; pose: (open: number) => void; disposables: { dispose(): void }[] };
+/** Small lines of text: the tagline under the front logo, the web address and recycling mark on the back and sides. */
+function drawLines(g: CanvasRenderingContext2D, cfg: MockupConfig, pw: number, ph: number, opts: FaceOpts, markBottom: number) {
+  const x = cfg.extras;
+  const ink = cfg.art.img ? "#1d1422" : isDark(cfg.kraft ? KRAFT : cfg.colour) ? "#ffffff" : "#1d1422";
+  g.save();
+  g.fillStyle = ink;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const fit = (t: string, size: number, maxW: number) => {
+    g.font = `600 ${size}px ${cfg.font}`;
+    const w = g.measureText(t).width;
+    if (w > maxW) g.font = `600 ${(size * maxW) / w}px ${cfg.font}`;
+  };
+  if (opts.face === "front" && !opts.window && x.tagline.trim()) {
+    const size = Math.min(ph * 0.075, pw * 0.05);
+    fit(x.tagline.trim(), size, pw * 0.8);
+    g.fillText(x.tagline.trim(), pw / 2, Math.min(markBottom + size * 1.2, ph - size * 1.2));
+  }
+  if ((opts.face === "back" || opts.face === "side") && x.website.trim()) {
+    const size = Math.min(ph * 0.06, pw * 0.045);
+    fit(x.website.trim(), size, pw * 0.7);
+    g.fillText(x.website.trim(), pw / 2, ph - size * 1.6);
+  }
+  if (opts.face === "back" && x.recycle) {
+    const size = Math.min(ph * 0.14, pw * 0.1);
+    g.font = `${size}px sans-serif`;
+    g.fillText("\u267B", pw - size * 1.1, ph - size * 0.9);
+  }
+  g.restore();
+}
+
+type Built = {
+  group: THREE.Group;
+  pose: (open: number) => void;
+  disposables: { dispose(): void }[];
+  /** Where inserts, products and tissue go, and the size of that space (the drawer of a sleeve box). */
+  inner?: { parent: THREE.Object3D; L: number; W: number; H: number; t: number };
+  /** Styles with no rectangular space for inserts or tissue (pillow, hexagon). */
+  noInsert?: boolean;
+};
 
 const INK: Record<Exclude<LogoInk, "original">, string> = { white: "#ffffff", black: "#141014", gold: "#d4af37", silver: "#c9ccd1" };
 const KRAFT = "#b98a5a";
@@ -270,9 +321,31 @@ function faceMaps(cfg: MockupConfig, w: number, h: number, withMark: boolean, sc
   const bw = opts.window ? pw * Math.min(s, 0.5) : pw * s, bh = opts.window ? ph * 0.16 : ph * Math.min(0.85, s * 1.1);
   const foil = cfg.ink === "gold" || cfg.ink === "silver";
   if (hasMark && !foil) drawMark(g, cfg, pw / 2, cy, bw, bh, cfg.ink === "original" ? null : INK[cfg.ink as "white" | "black"]);
+  drawLines(g, cfg, pw, ph, opts, hasMark ? cy + bh / 2 : ph * 0.6);
   foldShade(g, pw, ph);
 
-  const out: { map: THREE.CanvasTexture; foil?: THREE.CanvasTexture } = { map: tex(colour) };
+  const fx = cfg.extras.logoFx;
+  const out: { map: THREE.CanvasTexture; foil?: THREE.CanvasTexture; gloss?: THREE.CanvasTexture; bump?: THREE.CanvasTexture } = { map: tex(colour) };
+  if (hasMark && fx === "spot" && !foil) {
+    // Spot UV: the logo again, on a clear glossy layer.
+    const m = document.createElement("canvas");
+    m.width = pw;
+    m.height = ph;
+    drawMark(m.getContext("2d")!, cfg, pw / 2, cy, bw, bh, cfg.ink === "original" ? null : INK[cfg.ink as "white" | "black"]);
+    out.gloss = tex(m);
+  }
+  if (hasMark && (fx === "emboss" || fx === "deboss")) {
+    // A soft height map of the logo: raised (emboss) or pressed in (deboss).
+    const m = document.createElement("canvas");
+    m.width = pw;
+    m.height = ph;
+    const mg = m.getContext("2d")!;
+    mg.fillStyle = "#000";
+    mg.fillRect(0, 0, pw, ph);
+    mg.filter = `blur(${Math.max(1.5, pw / 500)}px)`;
+    drawMark(mg, cfg, pw / 2, cy, bw, bh, "#fff");
+    out.bump = tex(m, false);
+  }
   if (hasMark && foil) {
     const m = document.createElement("canvas");
     m.width = pw;
@@ -339,9 +412,9 @@ class Kit {
   }
 
   printed(w: number, h: number, withMark: boolean, scale = 1, uv?: UV, opts: FaceOpts = {}) {
-    const { map, foil } = faceMaps(this.cfg, w, h, withMark, scale, opts);
+    const { map, foil, gloss, bump } = faceMaps(this.cfg, w, h, withMark, scale, opts);
     this.track(map);
-    for (const t of [map, foil]) {
+    for (const t of [map, foil, gloss, bump]) {
       if (t && uv) {
         t.repeat.set(...uv.repeat);
         t.offset.set(...uv.offset);
@@ -356,6 +429,20 @@ class Kit {
       sheen: f === "soft" ? 0.5 : 0,
       sheenRoughness: 0.8,
     });
+    if (bump) {
+      this.track(bump);
+      m.bumpMap = bump;
+      m.bumpScale = this.cfg.extras.logoFx === "emboss" ? 12 : -12;
+    }
+    if (gloss) {
+      this.track(gloss);
+      this.foils.set(
+        m,
+        this.track(
+          new THREE.MeshPhysicalMaterial({ map: gloss, transparent: true, alphaTest: 0.35, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, polygonOffset: true, polygonOffsetFactor: -2 }),
+        ),
+      );
+    }
     if (foil) {
       this.track(foil);
       this.foils.set(
@@ -374,6 +461,8 @@ class Kit {
             emissiveIntensity: 0.28,
             polygonOffset: true,
             polygonOffsetFactor: -2,
+            bumpMap: bump ?? null,
+            bumpScale: bump ? m.bumpScale : 1,
           }),
         ),
       );
@@ -502,20 +591,20 @@ function tray(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: num
   // Going round the box from the front: front, right, back, left. A wrap-around design runs in that order.
   const P = 2 * L + 2 * W;
   const win = cfg.window === "front" && !thumbNotch;
-  const front = k.printed(L, H, frontMark, 0.8, undefined, { wrap: { u0: 0, P }, window: win }), frontIn = k.inner(L, H);
+  const front = k.printed(L, H, frontMark, 0.8, undefined, { wrap: { u0: 0, P }, window: win, face: "front" }), frontIn = k.inner(L, H);
   if (thumbNotch) k.notch(L, H, front, frontIn);
   if (win) k.windowed(L, H, front, frontIn);
   g.add(at(FACE.front(k.panel(L, H, front, frontIn)), 0, H / 2, W / 2 - t / 2));
-  g.add(at(FACE.right(k.panel(W - 2 * t, H, k.printed(W - 2 * t, H, sideMark, 0.6, undefined, { wrap: { u0: L, P } }))), L / 2 - t / 2, H / 2, 0));
-  g.add(at(FACE.back(k.panel(L, H, k.printed(L, H, sideMark, 0.6, undefined, { wrap: { u0: L + W, P } }))), 0, H / 2, -W / 2 + t / 2));
-  g.add(at(FACE.left(k.panel(W - 2 * t, H, k.printed(W - 2 * t, H, sideMark, 0.6, undefined, { wrap: { u0: 2 * L + W, P } }))), -L / 2 + t / 2, H / 2, 0));
+  g.add(at(FACE.right(k.panel(W - 2 * t, H, k.printed(W - 2 * t, H, sideMark, 0.6, undefined, { wrap: { u0: L, P }, face: "side" }))), L / 2 - t / 2, H / 2, 0));
+  g.add(at(FACE.back(k.panel(L, H, k.printed(L, H, sideMark, 0.6, undefined, { wrap: { u0: L + W, P }, face: "back" }))), 0, H / 2, -W / 2 + t / 2));
+  g.add(at(FACE.left(k.panel(W - 2 * t, H, k.printed(W - 2 * t, H, sideMark, 0.6, undefined, { wrap: { u0: 2 * L + W, P }, face: "side" }))), -L / 2 + t / 2, H / 2, 0));
   return g;
 }
 
 /** The printed top of a lid, with its window if the customer chose one there. */
 function topPanel(k: Kit, cfg: MockupConfig, w: number, h: number, scale: number) {
   const win = cfg.window === "top";
-  const out = k.printed(w, h, cfg.print.top, scale, undefined, { window: win }), inn = k.inner(w, h, true);
+  const out = k.printed(w, h, cfg.print.top, scale, undefined, { window: win, face: "top" }), inn = k.inner(w, h, true);
   if (win) k.windowed(w, h, out, inn);
   return k.panel(w, h, out, inn);
 }
@@ -660,7 +749,276 @@ function shipping(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t:
   };
 }
 
-const BUILDERS = { mailer, tuck, rigid, shipping };
+function magnetic(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: number): Built {
+  const group = tray(k, cfg, L, W, H, t, cfg.print.sides, false);
+  const gap = t * 1.2;
+  const LL = L + 2 * (t + gap), back = -W / 2 - t - gap;
+  // The spine covers the back wall and carries the hinge.
+  group.add(at(FACE.back(k.panel(LL, H + t, k.surface(LL, H + t))), 0, (H + t) / 2, back - t / 2));
+  const WW = W + 2 * (t + gap);
+  const lid = at(new THREE.Group(), 0, H, back);
+  lid.add(at(FACE.up(topPanel(k, cfg, LL, WW, 1)), 0, t / 2, WW / 2));
+  // The front flap closes over the top of the front, where the magnets are.
+  const fh = H * 0.45;
+  const flapMat = k.printed(LL, fh, cfg.print.front, 0.8, undefined, { face: "front" });
+  lid.add(at(k.panel(LL, fh, flapMat), 0, t - fh / 2, WW - t / 2));
+  group.add(lid);
+  return {
+    group,
+    disposables: k.disposables,
+    pose(open) {
+      lid.rotation.x = -part(open, 0, 1) * THREE.MathUtils.degToRad(112);
+    },
+  };
+}
+
+function sleeve(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: number): Built {
+  const group = new THREE.Group();
+  // The sleeve: a printed tube, open at the front and back.
+  group.add(at(FACE.up(k.panel(L, W, k.printed(L, W, cfg.print.top, 1, undefined, { face: "top" }), k.inner(L, W))), 0, H - t / 2, 0));
+  group.add(at(FACE.down(k.panel(L, W, k.surface(L, W))), 0, t / 2, 0));
+  for (const sgn of [1, -1]) {
+    const side = k.panel(W, H - 2 * t, k.printed(W, H - 2 * t, cfg.print.sides || !cfg.print.top, 0.6, undefined, { face: "side" }));
+    group.add(at(sgn > 0 ? FACE.right(side) : FACE.left(side), sgn * (L / 2 - t / 2), H / 2, 0));
+  }
+  // The drawer slides out of the front.
+  const g = t * 0.8;
+  const Li = L - 2 * t - g, Wi = W - g, Hi = H - 2 * t - g;
+  const drawer = at(new THREE.Group(), 0, t + g / 2, 0);
+  drawer.add(tray(k, cfg, Li, Wi, Hi, t * 0.8, false, cfg.print.front));
+  group.add(drawer);
+  return {
+    group,
+    disposables: k.disposables,
+    inner: { parent: drawer, L: Li, W: Wi, H: Hi, t: t * 0.8 },
+    pose(open) {
+      drawer.position.z = part(open, 0, 1) * W * 0.72;
+    },
+  };
+}
+
+function pillow(k: Kit, cfg: MockupConfig, L: number, W: number, H: number): Built {
+  const group = new THREE.Group();
+  const half = H / 2;
+  const bulge = (x: number) => half * Math.sqrt(Math.max(0, 1 - (x / (L / 2)) ** 2));
+  // Curved top and bottom, pinched at the two ends.
+  for (const sgn of [1, -1]) {
+    const geo = k.track(new THREE.PlaneGeometry(L, W, 80, 2));
+    geo.rotateX(sgn > 0 ? -Math.PI / 2 : Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setY(i, half + sgn * bulge(pos.getX(i)));
+    geo.computeVertexNormals();
+    const mat = sgn > 0 ? k.printed(L, W, cfg.print.top || cfg.print.front, 0.9, undefined, { face: "top" }) : k.surface(L, W);
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = m.receiveShadow = true;
+    group.add(m);
+  }
+  // Lens-shaped side panels.
+  const shape = new THREE.Shape();
+  const n = 60;
+  for (let i = 0; i <= n; i++) {
+    const x = -L / 2 + (L * i) / n;
+    if (i === 0) shape.moveTo(x, half + bulge(x));
+    else shape.lineTo(x, half + bulge(x));
+  }
+  for (let i = n; i >= 0; i--) {
+    const x = -L / 2 + (L * i) / n;
+    shape.lineTo(x, half - bulge(x));
+  }
+  const sideGeo = k.track(new THREE.ShapeGeometry(shape));
+  const sideMat = k.surface(L, H) as THREE.MeshStandardMaterial;
+  for (const sgn of [1, -1]) {
+    const m = new THREE.Mesh(sideGeo, sideMat);
+    m.position.z = (sgn * W) / 2;
+    if (sgn < 0) m.rotation.y = Math.PI;
+    group.add(m);
+  }
+  return { group, disposables: k.disposables, noInsert: true, pose() {} };
+}
+
+/** The six sides of a hexagon box as one strip: logo on the front side, and on the others if chosen. */
+function hexSideMaterial(k: Kit, cfg: MockupConfig, R: number, H: number, withMarks: boolean) {
+  const per = 512;
+  const c = document.createElement("canvas");
+  c.width = per * 6;
+  c.height = Math.max(64, Math.round((per * H) / R));
+  const g = c.getContext("2d")!;
+  paintBoard(g, c.width, c.height, cfg.kraft ? KRAFT : cfg.colour, cfg.kraft);
+  drawArt(g, cfg, c.width, c.height, 6 * R, { wrap: { u0: 0, P: 6 * R } });
+  if (withMarks && (cfg.logo || cfg.text.trim())) {
+    const foil = cfg.ink === "gold" || cfg.ink === "silver";
+    const ink = cfg.ink === "original" ? null : foil ? "#c9a24a" : INK[cfg.ink as "white" | "black"];
+    for (let i = 0; i < 6; i++) {
+      if (i !== 0 && !cfg.print.sides) continue;
+      drawMark(g, cfg, per * (i + 0.5), c.height / 2, per * cfg.logoScale * (i === 0 ? 1 : 0.7), c.height * 0.7, ink);
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    g.save();
+    g.translate(per * i, 0);
+    foldShade(g, per, c.height);
+    g.restore();
+  }
+  const f = cfg.finish;
+  return k.track(new THREE.MeshPhysicalMaterial({ map: k.track(tex(c)), roughness: f === "gloss" ? 0.3 : 0.74, clearcoat: f === "gloss" ? 0.45 : 0 }));
+}
+
+function hexagon(k: Kit, cfg: MockupConfig, L: number, _W: number, H: number, t: number): Built {
+  const group = new THREE.Group();
+  const R = L / 2 / Math.cos(Math.PI / 6);
+  const start = -Math.PI / 6;
+  const outer = new THREE.Mesh(k.track(new THREE.CylinderGeometry(R, R, H, 6, 1, true, start)), hexSideMaterial(k, cfg, R, H, cfg.print.front));
+  outer.position.y = H / 2;
+  const innerMat = k.inner(R * 3, H);
+  innerMat.side = THREE.BackSide;
+  const inner = new THREE.Mesh(k.track(new THREE.CylinderGeometry(R - t, R - t, H, 6, 1, true, start)), innerMat);
+  inner.position.y = H / 2;
+  const floor = new THREE.Mesh(k.track(new THREE.CircleGeometry(R, 6, -2 * Math.PI / 3)), k.inner(R * 2, R * 2));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = t;
+  outer.castShadow = inner.receiveShadow = floor.receiveShadow = true;
+  group.add(outer, inner, floor);
+
+  // The lid: a shallow hexagon that fits over the top.
+  const D = Math.min(H * 0.3, R * 0.5), RL = R + t * 2.2;
+  const lidSide = hexSideMaterial(k, cfg, RL, D, false);
+  const topMat = k.printed(2 * RL, 2 * RL, cfg.print.top, 0.9, undefined, { face: "top" });
+  const hidden = k.track(new THREE.MeshBasicMaterial({ visible: false }));
+  const lidIn = new THREE.Group();
+  const shell = new THREE.Mesh(k.track(new THREE.CylinderGeometry(RL, RL, D, 6, 1, false, start)), [lidSide, hidden, hidden]);
+  const cap = new THREE.Mesh(k.track(new THREE.CircleGeometry(RL, 6, -2 * Math.PI / 3)), topMat);
+  cap.rotation.x = -Math.PI / 2;
+  cap.position.y = D / 2 + 0.0005;
+  // Square-mapped cap: rotate the texture so the logo faces the front.
+  const lidInnerMat = k.inner(RL * 2, RL * 2, true);
+  const under = new THREE.Mesh(k.track(new THREE.CircleGeometry(RL - t, 6, -2 * Math.PI / 3)), lidInnerMat);
+  under.rotation.x = Math.PI / 2;
+  under.position.y = D / 2 - t;
+  const shellInMat = k.inner(RL * 3, D);
+  shellInMat.side = THREE.BackSide;
+  const shellIn = new THREE.Mesh(k.track(new THREE.CylinderGeometry(RL - t, RL - t, D, 6, 1, true, start)), shellInMat);
+  shell.castShadow = cap.castShadow = true;
+  lidIn.add(shell, cap, under, shellIn);
+  const lid = new THREE.Group();
+  lid.add(lidIn);
+  group.add(lid);
+  return {
+    group,
+    disposables: k.disposables,
+    noInsert: true,
+    pose(open) {
+      const up = part(open, 0, 0.4), tip = part(open, 0.25, 1);
+      const y0 = H + t - D / 2 + up * D * 1.4;
+      lid.position.set(0, y0 * (1 - tip) + RL * 0.95 * tip + Math.sin(Math.PI * tip) * H * 0.3, -tip * (R + D + 0.03));
+      lid.rotation.x = -tip * THREE.MathUtils.degToRad(84);
+    },
+  };
+}
+
+function display(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: number): Built {
+  const group = new THREE.Group();
+  const hf = H * 0.3, hb = H * 0.58;
+  group.add(at(FACE.down(k.panel(L, W, k.surface(L, W))), 0, t / 2, 0));
+  // Low front lip, and a tall printed header at the back that faces the shopper.
+  group.add(at(FACE.front(k.panel(L, hf, k.printed(L, hf, cfg.print.front, 0.6, undefined, { face: "front" }))), 0, hf / 2, W / 2 - t / 2));
+  const header = k.printed(L, H, cfg.print.top || cfg.print.front, 1, undefined, { face: "front" });
+  group.add(at(FACE.front(k.panel(L, H, header, k.surface(L, H))), 0, H / 2, -W / 2 + t / 2));
+  // Sloped sides.
+  const shape = new THREE.Shape();
+  shape.moveTo(W / 2, 0);
+  shape.lineTo(W / 2, hf);
+  shape.lineTo(-W / 2 + t, hb);
+  shape.lineTo(-W / 2 + t, 0);
+  shape.closePath();
+  const sideGeo = k.track(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }));
+  const sideMat = k.surface(W, hb);
+  for (const sgn of [1, -1]) {
+    const m = new THREE.Mesh(sideGeo, sideMat);
+    m.rotation.y = -Math.PI / 2;
+    m.position.x = sgn > 0 ? L / 2 : -L / 2 + t;
+    m.castShadow = true;
+    group.add(m);
+  }
+  return { group, disposables: k.disposables, pose() {} };
+}
+
+// ---------- scenes ----------
+
+const SCENES: Record<SceneKind, { bg: string; floor?: (g: CanvasRenderingContext2D) => void; wall?: string; repeat?: number }> = {
+  studio: { bg: "#f3eef4" },
+  desk: {
+    bg: "#efe6da",
+    wall: "#efe6da",
+    repeat: 3,
+    floor(g) {
+      // Oak boards.
+      g.fillStyle = "#b9895c";
+      g.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y += 64) {
+        g.fillStyle = `hsl(28 ${38 + Math.random() * 8}% ${46 + Math.random() * 10}%)`;
+        g.fillRect(0, y, 512, 62);
+        g.strokeStyle = "rgba(70,40,15,0.25)";
+        for (let i = 0; i < 9; i++) {
+          g.beginPath();
+          const yy = y + 4 + Math.random() * 56;
+          g.moveTo(0, yy);
+          g.bezierCurveTo(170, yy + Math.random() * 8 - 4, 340, yy + Math.random() * 8 - 4, 512, yy);
+          g.stroke();
+        }
+      }
+    },
+  },
+  marble: {
+    bg: "#eceae7",
+    wall: "#e9e6e2",
+    repeat: 2,
+    floor(g) {
+      g.fillStyle = "#f4f2ef";
+      g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = "rgba(120,115,110,0.35)";
+      for (let i = 0; i < 14; i++) {
+        g.lineWidth = Math.random() * 2 + 0.4;
+        g.beginPath();
+        let x = Math.random() * 512, y = Math.random() * 512;
+        g.moveTo(x, y);
+        for (let j = 0; j < 8; j++) {
+          x += Math.random() * 90 - 30;
+          y += Math.random() * 90 - 45;
+          g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+    },
+  },
+  shelf: {
+    bg: "#d9e0d3",
+    wall: "#d9e0d3",
+    repeat: 2,
+    floor(g) {
+      g.fillStyle = "#f1ede6";
+      g.fillRect(0, 0, 512, 512);
+    },
+  },
+  dark: {
+    bg: "#2a2730",
+    wall: "#2e2a33",
+    repeat: 2,
+    floor(g) {
+      g.fillStyle = "#3a3640";
+      g.fillRect(0, 0, 512, 512);
+      const img = g.getImageData(0, 0, 512, 512);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const n = Math.random() * 18 - 9;
+        img.data[i] += n;
+        img.data[i + 1] += n;
+        img.data[i + 2] += n;
+      }
+      g.putImageData(img, 0, 0);
+    },
+  },
+};
+
+const BUILDERS = { mailer, tuck, rigid, shipping, magnetic, sleeve, pillow, hexagon, display };
 
 /** Columns × rows for a number of product spaces. */
 const GRID: Record<number, [number, number]> = { 1: [1, 1], 2: [2, 1], 3: [3, 1], 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3] };
@@ -773,6 +1131,111 @@ function buildProducts(k: Kit, cfg: MockupConfig, L: number, W: number, H: numbe
   return g;
 }
 
+/** Ribbon with a bow and a round sticker seal (shown on the shut box), and tissue paper lining the inside. */
+function buildTouches(k: Kit, cfg: MockupConfig, shut: THREE.Box3, L: number, W: number, H: number, t: number) {
+  const x = cfg.extras;
+  const closedOnly = new THREE.Group(), inside = new THREE.Group();
+  const top = shut.max.y, zf = shut.max.z, zb = shut.min.z, xr = shut.max.x;
+  const e = 0.003;
+
+  if (x.ribbon) {
+    const mat = k.track(new THREE.MeshPhysicalMaterial({ color: x.ribbon, roughness: 0.35, sheen: 1, sheenColor: new THREE.Color("#ffffff"), sheenRoughness: 0.3, clearcoat: 0.3 }));
+    const rw = Math.min(L, W) * 0.09, th = 0.004;
+    const strip = (w: number, h: number, d: number, px: number, py: number, pz: number) => {
+      const m = new THREE.Mesh(k.track(new THREE.BoxGeometry(w, h, d)), mat);
+      m.position.set(px, py, pz);
+      m.castShadow = true;
+      closedOnly.add(m);
+    };
+    // One band front to back, one side to side, crossing on the lid.
+    strip(rw, th, zf - zb + 2 * e, 0, top + e, (zf + zb) / 2);
+    strip(rw, top, th, 0, top / 2, zf + e);
+    strip(rw, top, th, 0, top / 2, zb - e);
+    strip(2 * xr + 2 * e, th, rw, 0, top + 2 * e, (zf + zb) / 2);
+    strip(th, top, rw, xr + e, top / 2, (zf + zb) / 2);
+    strip(th, top, rw, -xr - e, top / 2, (zf + zb) / 2);
+    // The bow: two loops and two tails.
+    const loopR = rw * 1.5;
+    for (const s of [1, -1]) {
+      const loop = new THREE.Mesh(k.track(new THREE.TorusGeometry(loopR, rw * 0.22, 12, 32)), mat);
+      loop.scale.set(1, 0.55, 1.6);
+      loop.rotation.set(0, (s * Math.PI) / 5, 0);
+      loop.position.set(s * loopR * 0.9, top + loopR * 0.45, (zf + zb) / 2);
+      loop.castShadow = true;
+      closedOnly.add(loop);
+      const tail = new THREE.Mesh(k.track(new THREE.BoxGeometry(rw * 0.8, th, loopR * 2.2)), mat);
+      tail.position.set(s * rw * 0.9, top + 3 * e, (zf + zb) / 2 + loopR * 1.1);
+      tail.rotation.y = s * 0.35;
+      closedOnly.add(tail);
+    }
+    const knot = new THREE.Mesh(k.track(new THREE.SphereGeometry(rw * 0.55, 16, 12)), mat);
+    knot.scale.set(1, 0.6, 1);
+    knot.position.set(0, top + rw * 0.25, (zf + zb) / 2);
+    closedOnly.add(knot);
+  }
+
+  if (x.sticker) {
+    // A round seal with the logo, across the front edge of the lid.
+    const r = Math.min(L, W, H * 1.4) * 0.16;
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const g = c.getContext("2d")!;
+    g.fillStyle = cfg.extras.ribbon ?? (isDark(cfg.colour) && !cfg.kraft ? "#f4f1ec" : "#5a2150");
+    g.beginPath();
+    g.arc(256, 256, 256, 0, Math.PI * 2);
+    g.fill();
+    const light = isDark(g.fillStyle as string);
+    if (cfg.logo || cfg.text.trim()) drawMark(g, cfg, 256, 256, 330, 300, light ? "#ffffff" : "#1d1422");
+    const map = k.track(tex(c));
+    const mat = k.track(new THREE.MeshPhysicalMaterial({ map, transparent: true, alphaTest: 0.5, roughness: 0.25, clearcoat: 0.6 }));
+    const front = new THREE.Mesh(k.track(new THREE.CircleGeometry(r, 48, Math.PI, Math.PI)), mat);
+    front.position.set(x.ribbon ? L * 0.3 : 0, top, zf + e * 1.5);
+    closedOnly.add(front);
+    const over = new THREE.Mesh(k.track(new THREE.CircleGeometry(r, 48, 0, Math.PI)), mat);
+    over.rotation.x = -Math.PI / 2;
+    over.position.set(front.position.x, top + e * 1.5, zf);
+    closedOnly.add(over);
+  }
+
+  if (x.tissue) {
+    // A sheet of tissue lining the floor and walls, with soft wrinkles.
+    const iL = L - 2 * t - 0.006, iW = W - 2 * t - 0.006;
+    const up = H * 0.9;
+    const A = iL / 2 + up, B = iW / 2 + up;
+    const geo = k.track(new THREE.PlaneGeometry(2 * A, 2 * B, 90, 90));
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i), v = pos.getZ(i);
+      const ux = Math.max(0, Math.abs(u) - iL / 2), vz = Math.max(0, Math.abs(v) - iW / 2);
+      const rise = Math.max(ux, vz);
+      const wr = Math.sin(u * 37 + v * 11) * 0.004 + Math.sin(v * 53 - u * 7) * 0.003 + Math.sin((u + v) * 90) * 0.0015;
+      const px = Math.sign(u) * Math.min(Math.abs(u), iL / 2) - (ux > 0 ? Math.sign(u) * (0.004 + wr) : 0);
+      const pz = Math.sign(v) * Math.min(Math.abs(v), iW / 2) - (vz > 0 ? Math.sign(v) * (0.004 + wr) : 0);
+      pos.setXYZ(i, px, t + 0.003 + Math.min(rise, up) + (rise === 0 ? Math.abs(wr) : 0), pz);
+    }
+    geo.computeVertexNormals();
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const g = c.getContext("2d")!;
+    g.fillStyle = x.tissue;
+    g.fillRect(0, 0, 512, 512);
+    if (x.tissueLogo && (cfg.logo || cfg.text.trim())) {
+      g.globalAlpha = 0.45;
+      const ink = isDark(x.tissue) ? "#ffffff" : "#1d1422";
+      for (const [px, py] of [[128, 128], [384, 384]] as const) drawMark(g, cfg, px, py, 160, 110, ink);
+    }
+    const map = k.track(tex(c));
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(4 * A, 4 * B);
+    const mat = k.track(new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.94 }));
+    const sheet = new THREE.Mesh(geo, mat);
+    sheet.receiveShadow = true;
+    inside.add(sheet);
+  }
+  return { closedOnly, inside };
+}
+
 /** The insert that sits on the floor of the box: dividers, or foam / card with a cut-out for each product. */
 function buildInsert(k: Kit, cfg: MockupConfig, L: number, W: number, H: number, t: number): THREE.Group | null {
   const { type, spaces } = cfg.insert;
@@ -866,6 +1329,7 @@ export class MockupScene {
   private camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
   private controls: OrbitControls;
   private built: Built | null = null;
+  private closedOnly: THREE.Group | null = null;
   private open = 0;
   private openTarget = 0;
   private frame = 0;
@@ -936,6 +1400,84 @@ export class MockupScene {
     this.camera.updateProjectionMatrix();
   }
 
+  private sceneKind: SceneKind = "studio";
+  private sceneProps = new THREE.Group();
+  private turn: { start: number; secs: number; from: THREE.Vector3 } | null = null;
+
+  /** Puts the box on a desk, marble, a shop shelf or a dark table, or back in the plain studio. */
+  setScene(kind: SceneKind) {
+    if (kind === this.sceneKind) return;
+    this.sceneKind = kind;
+    this.scene.remove(this.sceneProps);
+    this.sceneProps.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mat = m.material as THREE.MeshStandardMaterial | undefined;
+      mat?.map?.dispose();
+      mat?.dispose();
+    });
+    this.sceneProps = new THREE.Group();
+    const sc = SCENES[kind];
+    this.ground.visible = kind === "studio";
+    this.scene.background = kind === "studio" ? null : new THREE.Color(sc.bg);
+    if (sc.floor) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 512;
+      sc.floor(c.getContext("2d")!);
+      const t = tex(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(sc.repeat ?? 2, sc.repeat ?? 2);
+      const floorMat = new THREE.MeshStandardMaterial({ map: t, roughness: kind === "marble" ? 0.25 : 0.7 });
+      if (kind === "shelf") {
+        // A shelf plank with a front edge.
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(9, 0.12, 3.4), floorMat);
+        plank.position.set(0, -0.06, -0.2);
+        plank.receiveShadow = true;
+        this.sceneProps.add(plank);
+      } else {
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.001;
+        floor.receiveShadow = true;
+        this.sceneProps.add(floor);
+      }
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), new THREE.MeshStandardMaterial({ color: sc.wall, roughness: 0.95 }));
+      wall.position.set(0, 4.5, -1.9);
+      wall.receiveShadow = true;
+      this.sceneProps.add(wall);
+    }
+    this.scene.add(this.sceneProps);
+  }
+
+  /**
+   * Records the box turning once around, as a video the customer can download and share.
+   * Uses the browser's own recorder (MP4 in Safari, WebM elsewhere), so nothing leaves the device.
+   */
+  recordTurntable(secs = 6): Promise<Blob | null> {
+    const canvas = this.renderer.domElement;
+    if (!("captureStream" in canvas) || typeof MediaRecorder === "undefined") return Promise.resolve(null);
+    const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+    if (!type) return Promise.resolve(null);
+    const bg = this.scene.background;
+    if (!bg) this.scene.background = new THREE.Color(SCENES.studio.bg);
+    const rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 6_000_000 });
+    const parts: Blob[] = [];
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    this.controls.autoRotate = false;
+    this.turn = { start: performance.now(), secs, from: this.camera.position.clone().sub(this.controls.target) };
+    return new Promise((resolve) => {
+      rec.onstop = () => {
+        this.scene.background = bg;
+        resolve(parts.length ? new Blob(parts, { type: type.split(";")[0] }) : null);
+      };
+      rec.start();
+      setTimeout(() => {
+        this.turn = null;
+        rec.stop();
+      }, secs * 1000 + 150);
+    });
+  }
+
   private loop = () => {
     this.frame = requestAnimationFrame(this.loop);
     if (this.pending) {
@@ -947,8 +1489,13 @@ export class MockupScene {
       this.open += (this.openTarget - this.open) * 0.08;
       if (Math.abs(this.open - this.openTarget) < 0.002) this.open = this.openTarget;
       this.built?.pose(this.open);
+      if (this.closedOnly) this.closedOnly.visible = this.open < 0.02;
     }
-    this.controls.update();
+    if (this.turn) {
+      const a = (((performance.now() - this.turn.start) / 1000 / this.turn.secs) * Math.PI * 2) % (Math.PI * 2);
+      this.camera.position.copy(this.controls.target).add(this.turn.from.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a));
+      this.camera.lookAt(this.controls.target);
+    } else this.controls.update();
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -971,27 +1518,39 @@ export class MockupScene {
     const s = 2 / max;
     // Keep very flat or very thin boxes visible.
     const min = max / 25;
-    const L = Math.max(cfg.mm.l, min) * s, W = Math.max(cfg.mm.w, min) * s, H = Math.max(cfg.mm.h, min) * s;
-    const board = cfg.style === "rigid" ? 2.5 : cfg.style === "shipping" ? 4 : cfg.style === "mailer" ? 2.5 : 0.6;
+    const L = Math.max(cfg.mm.l, min) * s, H = Math.max(cfg.mm.h, min) * s;
+    // A hexagon box is as deep as it is wide.
+    const W = cfg.style === "hexagon" ? L : Math.max(cfg.mm.w, min) * s;
+    const board = { rigid: 2.5, magnetic: 2.5, sleeve: 1.5, hexagon: 2, shipping: 4, mailer: 2.5, display: 3, tuck: 0.6, pillow: 0.6 }[cfg.style];
     const t = Math.min(Math.max(board * s, 0.006), Math.min(L, W, H) / 8);
     const kit = new Kit(cfg, t);
     this.built = BUILDERS[cfg.style](kit, cfg, L, W, H, t);
     this.built.pose(this.open);
-    this.built.group.add(contactShadow(kit, L, W));
-    const insert = buildInsert(kit, cfg, L, W, H, t);
-    if (insert) this.built.group.add(insert);
-    const products = buildProducts(kit, cfg, L, W, H, t);
-    if (products) this.built.group.add(products);
+    const space = this.built.inner ?? { parent: this.built.group, L, W, H, t };
+    const insert = this.built.noInsert ? null : buildInsert(kit, cfg, space.L, space.W, space.H, space.t);
+    if (insert) space.parent.add(insert);
+    const products = buildProducts(kit, this.built.noInsert ? { ...cfg, insert: { type: "none", spaces: 1 } } : cfg, space.L, space.W, space.H, space.t);
+    if (products) space.parent.add(products);
     this.scene.add(this.built.group);
     this.ground.position.y = 0;
     // Aim at the middle of the box, open and shut, and back the camera off far enough to fit it.
     const bounds = new THREE.Box3();
+    let shut = new THREE.Box3();
     for (const o of [0, 1]) {
       this.built.pose(o);
       this.built.group.updateMatrixWorld(true);
-      bounds.union(new THREE.Box3().setFromObject(this.built.group));
+      const b = new THREE.Box3().setFromObject(this.built.group);
+      if (o === 0) shut = b;
+      bounds.union(b);
     }
+    // Ribbon and sticker sit on the shut box; tissue paper lines the inside.
+    const touches = buildTouches(kit, this.built.noInsert ? { ...cfg, extras: { ...cfg.extras, tissue: null } } : cfg, shut, space.L, space.W, space.H, space.t);
+    this.closedOnly = touches.closedOnly;
+    this.built.group.add(contactShadow(kit, L, W));
+    this.built.group.add(touches.closedOnly);
+    space.parent.add(touches.inside);
     this.built.pose(this.open);
+    this.closedOnly.visible = this.open < 0.02;
     const sphere = bounds.getBoundingSphere(new THREE.Sphere());
     const target = sphere.center.clone().lerp(new THREE.Vector3(0, H / 2, 0), 0.4);
     const radius = sphere.radius * 0.82;
@@ -1007,7 +1566,7 @@ export class MockupScene {
   /** A JPEG of the current view on a light backdrop, for the email and the download button. */
   snapshot(): Promise<Blob | null> {
     const bg = this.scene.background;
-    this.scene.background = new THREE.Color("#f3eef4");
+    if (!bg) this.scene.background = new THREE.Color(SCENES.studio.bg);
     this.renderer.render(this.scene, this.camera);
     return new Promise((resolve) => {
       this.renderer.domElement.toBlob(
