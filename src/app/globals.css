@@ -927,3 +927,36 @@ html, body { overflow-x: clip; }
   .mh-tag { display: none; }
   .mh-palette .sw { width: 20px; height: 20px; }
 }
+
+/* 3D design tool band (home, region, industry and materials pages): a mini box that changes colour and opens, in CSS only. */
+@property --tbc { syntax: "<color>"; inherits: true; initial-value: #6b2a60; }
+.tool-band .tb-card { display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: center; border-radius: 28px; padding: 44px 48px; color: var(--hero-ink);
+  background: radial-gradient(120% 90% at 85% 40%, #5a2150 0%, transparent 60%), var(--hero, #24101f); overflow: hidden; }
+.tool-band h2 { font-size: clamp(30px, 4vw, 46px); margin-top: 10px; color: var(--hero-ink); }
+.tool-band .tb-copy > p:not(.eyebrow) { color: var(--hero-muted, #cfb3c8); margin-top: 14px; max-width: 54ch; }
+.tool-band .eyebrow { color: var(--apricot); }
+.tool-band .kit-mini li { background: rgb(255 255 255 / .07); color: var(--hero-ink); border-color: rgb(255 255 255 / .16); }
+.tool-band .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.tb-stage { position: relative; display: block; height: 340px; cursor: pointer; }
+.tb-scene { position: absolute; inset: 0; perspective: 1000px; transform-style: preserve-3d; }
+.tb-scene .mh-tilt { top: 50%; scale: .82; }
+.tb-scene .mh-box { --c: var(--tbc); }
+.tb-badge { position: absolute; right: 8px; bottom: 10px; font: 600 13px var(--mono); padding: 7px 12px; border-radius: 999px; background: var(--apricot); color: #1d1422; transition: transform .2s; }
+.tb-stage:hover .tb-badge { transform: translateY(-3px); }
+@media (prefers-reduced-motion: no-preference) {
+  .tb-scene .mh-box { animation: tbColour 12s ease-in-out infinite, tbTurn 12s ease-in-out infinite; }
+  .tb-scene .mh-hinge { animation: tbLid 6s cubic-bezier(.6, 0, .3, 1) infinite; }
+  .tb-scene .mh-tilt { animation: tbFloat 4s ease-in-out infinite; }
+}
+@keyframes tbColour { 0%, 20% { --tbc: #6b2a60; } 25%, 45% { --tbc: #b98a5a; } 50%, 70% { --tbc: #22325a; } 75%, 95% { --tbc: #e9b7b9; } 100% { --tbc: #6b2a60; } }
+@keyframes tbTurn { 0%, 100% { transform: rotateX(-24deg) rotateY(-40deg); } 30% { transform: rotateX(-34deg) rotateY(-14deg); } 60% { transform: rotateX(-30deg) rotateY(-30deg); } 80% { transform: rotateX(-22deg) rotateY(-56deg); } }
+@keyframes tbLid {
+  0%, 30%, 100% { transform: translate3d(0, calc(var(--H) / -2), calc(var(--W) / -2)) rotateX(0deg); }
+  45%, 80% { transform: translate3d(0, calc(var(--H) / -2), calc(var(--W) / -2)) rotateX(110deg); }
+}
+@keyframes tbFloat { 50% { translate: 0 -8px; } }
+@media (max-width: 860px) {
+  .tool-band .tb-card { grid-template-columns: 1fr; padding: 30px 24px; }
+  .tb-stage { height: 280px; }
+  .tb-scene .mh-tilt { scale: .64; }
+}

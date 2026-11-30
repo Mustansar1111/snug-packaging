@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { og } from "@/lib/site";
 import { MockupHero } from "@/components/MockupHero";
 import { MockupStudio } from "@/components/MockupStudio";
-import { MockupBand, Process, QuoteSection } from "@/components/sections";
+import { Process, QuoteSection } from "@/components/sections";
 
 export const metadata: Metadata = {
   title: "Free 3D Packaging Mockup Tool",
@@ -17,7 +17,6 @@ export default function FreeMockupPage() {
     <>
       <MockupHero />
       <MockupStudio />
-      <MockupBand />
       <Process />
       <QuoteSection title="Ready for a price too?" />
     </>
