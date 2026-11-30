@@ -478,7 +478,7 @@ footer.site-foot p a:hover { color: var(--hero-ink); }
 .post-cta p:not(.post-cta-title) { font-size: 14px; color: var(--hero-muted); }
 .post-cta-link { color: var(--hero-ink); font-size: 14px; font-weight: 600; }
 #faq { scroll-margin-top: 90px; }
-.post-brief { margin: 0; padding: 18px 20px; border-left: 4px solid var(--plum); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; color: var(--ink); font-style: italic; }
+.post-brief { margin: 0; padding: 18px 20px; border-left: 4px solid var(--plum); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; color: var(--ink); font-style: italic; white-space: pre-line; }
 @media (max-width: 960px) {
   .post-hero.has-img .wrap { grid-template-columns: 1fr; gap: 24px; }
   .post-layout { grid-template-columns: 1fr; gap: 32px; }
