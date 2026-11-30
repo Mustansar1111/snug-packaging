@@ -23,6 +23,7 @@ npm run preview # serve out/ with the form handler, like Cloudflare does (http:/
 | Folding-box hero animation | `src/components/FoldingBox.tsx` |
 | Scroll animations and smooth scrolling | `src/components/Motion.tsx` |
 | Quote and mockup forms | `src/components/QuoteForm.tsx`, `src/components/MockupForm.tsx` |
+| 3D box mockup tool (/free-mockup, three.js) | `src/components/MockupStudio.tsx`, `src/lib/mockup3d.ts` |
 | Form sending (emails each request) | `src/lib/submitLead.ts`, `worker/index.ts` |
 | Hosting config, redirects, headers | `wrangler.jsonc`, `public/_redirects`, `public/_headers` |
 | Logos, reviews, stories (placeholders) | `src/data/proof.ts` |
