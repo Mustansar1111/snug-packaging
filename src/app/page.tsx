@@ -21,7 +21,7 @@ export default function Home() {
               Custom boxes &amp; packaging with your logo · USA · UK · Australia · Europe
             </h1>
             <p className="display">
-              <span className="hl"><em>Snug</em> Packaging</span> <span className="hl">that makes people</span> <span className="hl"><em>keep the box.</em></span>
+              <span className="hl"><em>Snug</em> Packaging that makes</span> <span className="hl">people <em>keep the box.</em></span>
             </p>
             <p className="lede">
               Custom boxes printed with your logo, from just {site.moq} units. Mailer boxes, rigid gift boxes, retail boxes, bags and labels,

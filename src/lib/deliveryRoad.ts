@@ -36,9 +36,11 @@ export function animateDeliveryRoad(gsap: typeof GSAP, ScrollTrigger: typeof ST,
       defaults: { ease: "none" },
       scrollTrigger: {
         trigger: road,
-        start: desktop ? "top 88%" : "top 92%",
-        end: desktop ? "top 30%" : "top 40%",
-        scrub: 0.8,
+        // A long scroll distance plus heavy scrub smoothing, so the van glides gently instead of
+        // racing across the screen; it eases to a stop a moment after the visitor stops scrolling.
+        start: "top bottom",
+        end: desktop ? "top 5%" : "top 10%",
+        scrub: 2.2,
         invalidateOnRefresh: true,
       },
     });

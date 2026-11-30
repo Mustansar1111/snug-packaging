@@ -2,6 +2,7 @@ import type React from "react";
 import Link from "next/link";
 import { categories } from "@/data/categories";
 import { regions } from "@/data/regions";
+import { RegionArt } from "@/components/RegionArt";
 import { site } from "@/lib/site";
 import { QuoteForm } from "./QuoteForm";
 import { MockupForm } from "./MockupForm";
@@ -209,6 +210,7 @@ export function RegionsBand() {
         <div className="reg" data-reveal-group>
           {regions.map((r) => (
             <Link key={r.slug} href={`/${r.slug}`}>
+              <RegionArt slug={r.slug} />
               <span className="code">{r.code}</span>
               <h3>{r.name}</h3>
               <p>Quotes in {r.currency}, sizes in {r.units}.</p>
