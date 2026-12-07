@@ -1,0 +1,19 @@
+# After each change reaches main, wait for Cloudflare to finish deploying, then tell Bing about every page (IndexNow).
+# You can also run it by hand: GitHub > Actions > IndexNow > Run workflow.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Cloudflare usually needs 2-4 minutes to build and deploy.
+      - if: github.event_name == 'push'
+        run: sleep 300
+      - run: node scripts/indexnow.mjs
