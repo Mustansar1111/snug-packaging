@@ -45,7 +45,7 @@ export default function AboutPage() {
       <PageHero
         crumb="About"
         title="We make boxes for brands that care how things arrive."
-        lede="Snug Packaging is run by people who live and breathe packaging. We help you get custom printed boxes right the first time, even if it's your first order."
+        lede="Snug Packaging makes custom printed boxes for brands of every size. We help you get your packaging right the first time, even if it's your first order."
       />
 
       <section className="block band">
