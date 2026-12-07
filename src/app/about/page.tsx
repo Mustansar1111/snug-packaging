@@ -10,7 +10,7 @@ import { site, og } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About Snug Packaging: Who Makes Your Boxes",
   description:
-    "Snug Packaging is the global brand of OneClick Packaging. We make custom printed boxes, bags and labels from 100 units for brands in the USA, UK, Australia and Europe.",
+    "Snug Packaging makes custom printed boxes, bags and labels from 100 units for brands in the USA, UK, Australia and Europe. Meet the team and see how we work.",
   alternates: { canonical: "/about" },
   openGraph: og("/about"),
 };
@@ -38,7 +38,6 @@ export default function AboutPage() {
             url: site.url,
             email: site.email,
             telephone: site.phone,
-            parentOrganization: { "@type": "Organization", name: "OneClick Packaging", url: "https://oneclickpackaging.com" },
           },
         }}
       />
@@ -52,17 +51,16 @@ export default function AboutPage() {
         <div className="wrap prose">
           <h2>Who we are</h2>
           <p>
-            Snug is the global brand of <a href="https://oneclickpackaging.com" rel="noopener" target="_blank">OneClick Packaging</a>, a
-            custom packaging company that has mostly made boxes for brands in the United States. Over time we kept hearing from shops in
-            the UK, Australia and Europe who wanted the same thing: printed boxes in small runs, without a sales call and without a
-            minimum of 5,000.
+            Snug Packaging makes custom printed boxes, bags and labels for brands in the USA, the UK, Australia and Europe. We started Snug
+            because small shops kept telling us the same thing: they wanted printed boxes in small runs, without a sales call and without
+            a minimum of 5,000.
           </p>
           <p>
-            So we started Snug. Same team, same production, but set up for buyers outside the US too. We take sizes in inches, centimetres
-            or millimetres, and we ship to your door.
+            So that&apos;s what we do. You can order from {site.moq} units, send sizes in inches, centimetres or millimetres, and we ship to
+            your door.
           </p>
-          {/* TODO(owner): add the year OneClick Packaging started and, if you like, a rough number of orders made.
-              Only add numbers you can stand behind, e.g. "We've been making custom packaging since 20XX." */}
+          {/* TODO(owner): add the year Snug started and, if you like, a rough number of orders made.
+              Only add numbers you can stand behind. */}
 
           <h2>How we work</h2>
           <p>
