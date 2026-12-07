@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/PageHero";
 import { JsonLd, QuoteSection } from "@/components/sections";
-import { authorSchema, initials } from "@/components/Author";
+import { AuthorPhoto, authorSchema } from "@/components/Author";
 import { posts } from "@/data/posts";
 import { og, site } from "@/lib/site";
 
@@ -35,14 +35,14 @@ export default async function AuthorPage({ params }: PageProps<"/authors/[slug]"
       <PageHero crumb={a.name} title={`${a.name}, ${a.role}`} />
       <section className="block band">
         <div className="wrap author-page">
-          <span className="author-avatar author-avatar-lg" aria-hidden="true">{initials(a.name)}</span>
+          <AuthorPhoto size={160} eager />
           <div className="prose">
             {a.bio.map((t) => (
               <p key={t}>{t}</p>
             ))}
             {a.url && (
               <p>
-                <a href={a.url} rel="me noopener" target="_blank">Connect with {a.name} on LinkedIn</a>
+                <a href={a.url} rel="me noopener" target="_blank">Connect with {a.name.split(" ")[0]} on LinkedIn</a>
               </p>
             )}
           </div>

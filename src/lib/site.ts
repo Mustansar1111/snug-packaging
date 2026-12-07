@@ -36,13 +36,15 @@ export const site = {
    * A post can override the name with its own `author` field.
    */
   author: {
-    name: process.env.NEXT_PUBLIC_AUTHOR_NAME ?? "James",
+    name: process.env.NEXT_PUBLIC_AUTHOR_NAME ?? "James Richard",
     slug: "james",
     role: process.env.NEXT_PUBLIC_AUTHOR_ROLE ?? "Packaging Specialist",
     /** LinkedIn or other profile, added to the Person schema as sameAs. Empty leaves it out. */
-    url: process.env.NEXT_PUBLIC_AUTHOR_URL ?? "",
+    url: process.env.NEXT_PUBLIC_AUTHOR_URL ?? "https://www.linkedin.com/in/james-richard-5b2b8a125/",
+    /** Square portrait; webp sizes sit beside the jpg. */
+    photo: { jpg: "/images/authors/james-richard.jpg", webp: "/images/authors/james-richard-400.webp", webpSm: "/images/authors/james-richard-160.webp" },
     bio: [
-      "James is a packaging specialist at Snug Packaging. He works with brands on box styles, board, sizes and print finishes, from the first quote request through artwork proofs to delivery.",
+      "James Richard is a packaging specialist at Snug Packaging. He works with brands on box styles, board, sizes and print finishes, from the first quote request through artwork proofs to delivery.",
       "He writes and checks the guides on this blog so they match how custom boxes are actually quoted, proofed and produced, and so a first-time buyer can order with confidence.",
     ],
   },

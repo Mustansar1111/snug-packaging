@@ -4,7 +4,7 @@ import { PageHero } from "@/components/PageHero";
 import { Faq, JsonLd, QuoteSection } from "@/components/sections";
 import { Offices } from "@/components/Offices";
 import { Projects } from "@/components/proof";
-import { initials } from "@/components/Author";
+import { AuthorPhoto } from "@/components/Author";
 import { areaServed, site, og } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -176,19 +176,19 @@ export default function AboutPage() {
 
       <section className="block band" style={{ paddingTop: 0 }}>
         <div className="wrap author-page">
-          <span className="author-avatar author-avatar-lg" aria-hidden="true">{initials(a.name)}</span>
+          <AuthorPhoto size={120} />
           <div className="prose">
             <p className="eyebrow">Who you&apos;ll talk to</p>
             <h2 style={{ marginTop: 0 }}>
               {a.name}, {a.role}
             </h2>
             <p>
-              When you ask for a quote, you&apos;ll usually hear from {a.name}. He looks after box styles, sizes, board and finishes, checks
+              When you ask for a quote, you&apos;ll usually hear from {a.name.split(" ")[0]}. He looks after box styles, sizes, board and finishes, checks
               your artwork, and keeps you posted from the first email to delivery. He also writes our{" "}
               <Link href="/blog">packaging guides</Link>.
             </p>
             <p>
-              <Link href={`/authors/${a.slug}`}>More about {a.name} →</Link>
+              <Link href={`/authors/${a.slug}`}>More about {a.name.split(" ")[0]} →</Link>
             </p>
           </div>
         </div>
