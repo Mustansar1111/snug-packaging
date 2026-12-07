@@ -114,7 +114,6 @@ export const posts: Post[] = [
     date: "2026-11-26",
     readMins: 6,
     tag: "Ordering",
-    author: "James",
     related: ["product-boxes", "mailer-boxes", "rigid-boxes"],
     image: {
       src: "/images/blog/first-custom-packaging-order-snug-packaging.png",

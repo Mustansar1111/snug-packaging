@@ -960,3 +960,17 @@ html, body { overflow-x: clip; }
   .tb-stage { height: 280px; }
   .tb-scene .mh-tilt { scale: .64; }
 }
+
+/* Author box (end of each guide) and author page */
+.author-box { margin-top: 40px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+.author-box > div { display: grid; gap: 8px; }
+.author-box p { margin: 0; }
+.author-name { font: 700 18px/1.3 var(--display); }
+.author-name a { color: inherit; }
+.author-more { font-size: 14px; font-weight: 600; }
+.author-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--plum); color: #fff; display: grid; place-items: center; font: 700 20px var(--display); }
+.author-avatar-lg { width: 96px; height: 96px; font-size: 34px; }
+.author-page .prose { margin: 0; }
+.author-page { display: grid; grid-template-columns: auto minmax(0, 72ch); justify-content: start; gap: 32px; align-items: start; }
+.post-byline a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 640px) { .author-page { grid-template-columns: 1fr; } .author-box { grid-template-columns: 1fr; } }
