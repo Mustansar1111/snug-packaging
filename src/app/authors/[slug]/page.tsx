@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PostThumb } from "@/components/PostThumb";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/PageHero";
 import { JsonLd, QuoteSection } from "@/components/sections";
@@ -60,6 +61,7 @@ export default async function AuthorPage({ params }: PageProps<"/authors/[slug]"
             {written.map((p) => (
               <li key={p.slug}>
                 <Link href={`/blog/${p.slug}`}>
+                  <PostThumb post={p} />
                   <p className="post-meta">{p.tag} · <time dateTime={p.date}>{fmt(p.date)}</time> · {p.readMins} min read</p>
                   <h3>{p.title}</h3>
                   <p>{p.description}</p>
