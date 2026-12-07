@@ -32,14 +32,19 @@ export const site = {
   /** Link where customers can leave a review (Google review link or Trustpilot). Empty hides the button. */
   reviewUrl: process.env.NEXT_PUBLIC_REVIEW_URL ?? "",
   /**
-   * The real person who writes or checks the guides (founder, designer...). Set NEXT_PUBLIC_AUTHOR_NAME
-   * (and optionally NEXT_PUBLIC_AUTHOR_ROLE, NEXT_PUBLIC_AUTHOR_URL for a LinkedIn page) to credit them by
-   * name on every guide. Until then guides are credited to the company, never to an invented name.
+   * The person credited on every guide (byline, author box, Article schema) and shown on /authors/<slug>.
+   * A post can override the name with its own `author` field.
    */
   author: {
-    name: process.env.NEXT_PUBLIC_AUTHOR_NAME ?? "",
-    role: process.env.NEXT_PUBLIC_AUTHOR_ROLE ?? "",
+    name: process.env.NEXT_PUBLIC_AUTHOR_NAME ?? "James",
+    slug: "james",
+    role: process.env.NEXT_PUBLIC_AUTHOR_ROLE ?? "Packaging Specialist",
+    /** LinkedIn or other profile, added to the Person schema as sameAs. Empty leaves it out. */
     url: process.env.NEXT_PUBLIC_AUTHOR_URL ?? "",
+    bio: [
+      "James is a packaging specialist at Snug Packaging. He works with brands on box styles, board, sizes and print finishes, from the first quote request through artwork proofs to delivery.",
+      "He writes and checks the guides on this blog so they match how custom boxes are actually quoted, proofed and produced, and so a first-time buyer can order with confidence.",
+    ],
   },
   moq: 100,
   turnaround: "10–12 business days",

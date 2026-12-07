@@ -16,7 +16,7 @@ export const dynamic = "force-static";
 const CONTENT_UPDATED = "2026-11-23";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = ["", "/packaging", "/quote", "/free-mockup", "/how-it-works", "/artwork-guide", "/shipping", "/about", "/contact", "/faq", "/industries", "/materials-and-finishes", "/sustainability", "/blog", "/refund-policy", "/custom-boxes-with-logo", "/small-business-packaging", "/wholesale-custom-boxes"];
+  const pages = ["", "/packaging", "/quote", "/free-mockup", "/how-it-works", "/artwork-guide", "/shipping", "/about", "/contact", "/faq", "/industries", "/materials-and-finishes", "/sustainability", "/blog", `/authors/${site.author.slug}`, "/refund-policy", "/custom-boxes-with-logo", "/small-business-packaging", "/wholesale-custom-boxes"];
   const entry = (path: string, lastModified = CONTENT_UPDATED) => ({ url: `${site.url}${path}`, lastModified });
   return [
     ...pages.map((p) => entry(p)),

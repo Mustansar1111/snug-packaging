@@ -6,6 +6,7 @@ import { CategoryGrid } from "@/components/CategoryCard";
 import { Faq, JsonLd, QuoteSection } from "@/components/sections";
 import { getPost, guidesFor, posts, type Block } from "@/data/posts";
 import { Guides } from "@/components/Guides";
+import { AuthorBox, authorSchema } from "@/components/Author";
 import type { Category } from "@/data/types";
 import { getCategory, site } from "@/lib/site";
 
@@ -55,6 +56,7 @@ function Section({ b }: { b: Block }) {
 export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
   const post = getPost((await params).slug);
   if (!post) notFound();
+  const isSiteAuthor = !post.author || post.author === site.author.name;
   const related = post.related.map(getCategory).filter((c): c is Category => Boolean(c));
   const toc = [
     ...post.body.filter((b) => b.h).map((b) => ({ id: anchor(b.h!), h: b.h! })),
@@ -72,7 +74,14 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
             <h1>{post.title}</h1>
             <p className="lede">{post.description}</p>
             <p className="post-byline">
-              {post.author ? `By ${post.author}` : site.author.name ? `By ${site.author.name}${site.author.role ? `, ${site.author.role}` : ""}` : "By the Snug Packaging team"} · <time dateTime={post.date}>{new Date(`${post.date}T00:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</time> · {post.readMins} min read
+              {post.author && post.author !== site.author.name ? (
+                `By ${post.author}`
+              ) : (
+                <>
+                  By <Link href={`/authors/${site.author.slug}`} rel="author">{site.author.name}</Link>, {site.author.role}
+                </>
+              )}{" "}
+              · <time dateTime={post.date}>{new Date(`${post.date}T00:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</time> · {post.readMins} min read
             </p>
           </div>
           {post.image && (
@@ -92,6 +101,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
             {post.body.map((b, i) => (
               <Section key={i} b={b} />
             ))}
+            {isSiteAuthor && <AuthorBox />}
           </div>
           <aside className="post-aside" aria-label="In this guide">
             {toc.length > 1 && (
@@ -148,17 +158,9 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
           description: post.description,
           datePublished: post.date,
           dateModified: post.updated ?? post.date,
-          author: post.author
-            ? { "@type": "Person", name: post.author, worksFor: { "@id": `${site.url}/#org` } }
-            : site.author.name
-            ? {
-                "@type": "Person",
-                name: site.author.name,
-                ...(site.author.role ? { jobTitle: site.author.role } : {}),
-                ...(site.author.url ? { url: site.author.url } : {}),
-                worksFor: { "@id": `${site.url}/#org` },
-              }
-            : { "@type": "Organization", "@id": `${site.url}/#org`, name: site.name, url: `${site.url}/about` },
+          author: isSiteAuthor
+            ? { "@id": `${site.url}/authors/${site.author.slug}#person` }
+            : { "@type": "Person", name: post.author, worksFor: { "@id": `${site.url}/#org` } },
           image: post.image
             ? [
                 {
@@ -179,6 +181,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
           inLanguage: "en",
         }}
       />
+      {isSiteAuthor && <JsonLd data={{ "@context": "https://schema.org", ...authorSchema() }} />}
       <JsonLd
         data={{
           "@context": "https://schema.org",
