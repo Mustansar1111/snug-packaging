@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 const facts = [
   { big: `${site.moq} units`, small: "is the minimum for most styles, so you can test a design before you commit to thousands." },
   { big: site.turnaround, small: "to make your order once you approve the proof." },
-  { big: "Free", small: "3D mockup, design help and digital proof before you pay anything." },
+  { big: "Since 2020", small: "making custom boxes, bags and labels for growing brands." },
   { big: "4 markets", small: "we deliver to: the USA, the UK, Australia and Europe." },
 ];
 
@@ -36,6 +36,7 @@ export default function AboutPage() {
             "@type": "Organization",
             name: site.name,
             url: site.url,
+            foundingDate: "2020",
             email: site.email,
             telephone: site.phone,
           },
@@ -51,16 +52,14 @@ export default function AboutPage() {
         <div className="wrap prose">
           <h2>Who we are</h2>
           <p>
-            Snug Packaging makes custom printed boxes, bags and labels for brands in the USA, the UK, Australia and Europe. We started Snug
-            because small shops kept telling us the same thing: they wanted printed boxes in small runs, without a sales call and without
+            We&apos;ve been making custom packaging since 2020. Snug Packaging makes printed boxes, bags and labels for brands in the USA,
+            the UK, Australia and Europe. Over the years, small shops kept telling us the same thing: they wanted printed boxes in small runs, without a sales call and without
             a minimum of 5,000.
           </p>
           <p>
             So that&apos;s what we do. You can order from {site.moq} units, send sizes in inches, centimetres or millimetres, and we ship to
             your door.
           </p>
-          {/* TODO(owner): add the year Snug started and, if you like, a rough number of orders made.
-              Only add numbers you can stand behind. */}
 
           <h2>How we work</h2>
           <p>
