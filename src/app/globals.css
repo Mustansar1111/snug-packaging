@@ -967,10 +967,11 @@ html, body { overflow-x: clip; }
 .author-box p { margin: 0; }
 .author-name { font: 700 18px/1.3 var(--display); }
 .author-name a { color: inherit; }
-.author-more { font-size: 14px; font-weight: 600; }
-.author-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--plum); color: #fff; display: grid; place-items: center; font: 700 20px var(--display); }
-.author-avatar-lg { width: 96px; height: 96px; font-size: 34px; }
+.author-links { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; font-weight: 600; }
+.author-avatar { display: block; border-radius: 50%; overflow: hidden; flex: none; background: var(--surface); }
+.author-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .author-page .prose { margin: 0; }
 .author-page { display: grid; grid-template-columns: auto minmax(0, 72ch); justify-content: start; gap: 32px; align-items: start; }
 .post-byline a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 640px) { .author-page { grid-template-columns: 1fr; } .author-box { grid-template-columns: 1fr; } }
+.post-byline .author-avatar { display: inline-block; vertical-align: middle; margin-right: 6px; border: 1px solid rgb(255 255 255 / .35); }

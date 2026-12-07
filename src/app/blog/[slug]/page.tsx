@@ -6,7 +6,7 @@ import { CategoryGrid } from "@/components/CategoryCard";
 import { Faq, JsonLd, QuoteSection } from "@/components/sections";
 import { getPost, guidesFor, posts, type Block } from "@/data/posts";
 import { Guides } from "@/components/Guides";
-import { AuthorBox, authorSchema } from "@/components/Author";
+import { AuthorBox, AuthorPhoto, authorSchema } from "@/components/Author";
 import type { Category } from "@/data/types";
 import { getCategory, site } from "@/lib/site";
 
@@ -78,7 +78,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
                 `By ${post.author}`
               ) : (
                 <>
-                  By <Link href={`/authors/${site.author.slug}`} rel="author">{site.author.name}</Link>, {site.author.role}
+                  <AuthorPhoto size={28} eager /> By <Link href={`/authors/${site.author.slug}`} rel="author">{site.author.name}</Link>, {site.author.role}
                 </>
               )}{" "}
               · <time dateTime={post.date}>{new Date(`${post.date}T00:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</time> · {post.readMins} min read
