@@ -52,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             email: site.email,
             ...(site.phone ? { telephone: site.phone } : {}),
             legalName: site.legalName,
+            foundingDate: site.founded,
             address: site.offices.map((o) => ({
               "@type": "PostalAddress",
               streetAddress: o.street,

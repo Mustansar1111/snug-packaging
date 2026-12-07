@@ -48,6 +48,8 @@ export const site = {
       "He writes and checks the guides on this blog so they match how custom boxes are actually quoted, proofed and produced, and so a first-time buyer can order with confidence.",
     ],
   },
+  /** Year the business started making custom packaging (owner confirmed 2026-12-07). */
+  founded: "2020",
   moq: 100,
   turnaround: "10–12 business days",
   quoteReply,

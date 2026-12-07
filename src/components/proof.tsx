@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { CategoryGrid } from "@/components/CategoryCard";
 import { Tabs } from "@/components/Tabs";
 import { categories } from "@/data/categories";
-import { logos, reviews, stories } from "@/data/proof";
+import { logos, projects, reviews, stories } from "@/data/proof";
+import { packPhoto } from "@/lib/images";
 import { featuredCategories, industryCategories, materialCategories, materials, showPlaceholders, site, telHref, whatsappHref } from "@/lib/site";
 
 const visible = <T extends { placeholder: boolean }>(items: T[]) => items.filter((i) => !i.placeholder || showPlaceholders);
@@ -395,6 +396,68 @@ export function CtaBand() {
           <a className="btn btn-ghost" href={`mailto:${site.email}`}>
             Email us
           </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Project cards for /about. Examples are labelled as examples on the page; real case studies (with a brand
+ * name, and a quote or result only if the customer gave one) take their place in src/data/proof.ts.
+ */
+export function Projects() {
+  const real = projects.filter((p) => p.kind === "case-study");
+  const items = real.length >= 3 ? real : projects;
+  const onlyExamples = items.every((p) => p.kind === "example");
+  return (
+    <section className="block band" id="projects">
+      <div className="wrap">
+        <div className="head">
+          <div>
+            <p className="eyebrow">{onlyExamples ? "Example projects" : "Case studies"}</p>
+            <h2>{onlyExamples ? "What an order with us looks like." : "Packaging we've made."}</h2>
+          </div>
+          <p>
+            {onlyExamples
+              ? "These are typical orders, written up step by step so you can see how we work. They aren't real customers, and the brands are left out on purpose. Real case studies will go here as customers agree to share them."
+              : "Real orders from brands that agreed to share them."}
+          </p>
+        </div>
+        <div className="stories projects" data-reveal-group>
+          {items.map((p) => {
+            const photo = packPhoto(p.slug);
+            return (
+              <article key={p.title} className="story project">
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="story-photo" src={photo.srcSm} srcSet={photo.srcSet} sizes="(max-width: 860px) 100vw, 33vw" alt="" loading="lazy" width={480} height={300} />
+                ) : (
+                  <div className="story-art" aria-hidden="true" />
+                )}
+                <p className="story-meta">
+                  {p.kind === "example" ? "Example project" : p.brand} · {p.industry} · {p.market}
+                </p>
+                <h3>{p.title}</h3>
+                <dl>
+                  {p.spec.map((s) => (
+                    <Fragment key={s.label}>
+                      <dt>{s.label}</dt>
+                      <dd>{s.value}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+                <ol className="project-steps">
+                  {p.steps.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ol>
+                {p.kind === "case-study" && p.result && <p className="project-result">{p.result}</p>}
+                {p.kind === "case-study" && p.quote && <blockquote>“{p.quote}”</blockquote>}
+                <Link href={`/packaging/${p.slug}`}>See this style →</Link>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
