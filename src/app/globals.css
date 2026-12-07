@@ -974,3 +974,21 @@ html, body { overflow-x: clip; }
 .author-page { display: grid; grid-template-columns: auto minmax(0, 72ch); justify-content: start; gap: 32px; align-items: start; }
 .post-byline a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 640px) { .author-page { grid-template-columns: 1fr; } .author-box { grid-template-columns: 1fr; } }
+
+/* About page: example projects and story */
+.story-photo { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; display: block; background: var(--plum-soft); }
+.project-steps { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+.project-result { font-weight: 600; color: var(--plum); }
+.about-facts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.about-facts li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 6px; }
+.about-facts b { font: 600 22px/1.2 var(--display); color: var(--plum); }
+.about-facts span { color: var(--muted); font-size: 14px; }
+@media (max-width: 1000px) { .about-facts { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .about-facts { grid-template-columns: 1fr; } }
+.glance { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.glance div { align-content: start; padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+.glance div:nth-child(odd) { border-right: 1px solid var(--line); }
+.glance div:nth-last-child(-n + 2) { border-bottom: 0; }
+.glance dt { font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.glance dd { margin: 0; color: var(--ink, inherit); font-weight: 600; }
+@media (max-width: 560px) { .glance { grid-template-columns: 1fr; } .glance div:nth-child(odd) { border-right: 0; } .glance div:nth-last-child(2) { border-bottom: 1px solid var(--line); } }
