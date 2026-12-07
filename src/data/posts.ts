@@ -14,7 +14,11 @@ export type Post = {
   /** Writer shown in the byline; falls back to the site author or the team. */
   author?: string;
   /** Hero image shown under the title. src is the original file; webp versions sit beside it. */
-  image?: { src: string; webp: string; webpSm: string; width: number; height: number; alt: string; title: string; caption: string; description: string };
+  image?: {
+    src: string; webp: string; webpSm: string; width: number; height: number; alt: string; title: string; caption: string; description: string;
+    /** A 1200x630 PNG crop of the photo, used as the share image instead of the generated card. */
+    og?: string;
+  };
   /** Questions shown at the end of the guide, with FAQPage schema. */
   faq?: { q: string; a: string }[];
   /** Closing call to action shown after the FAQ. */
@@ -30,6 +34,18 @@ export const posts: Post[] = [
     readMins: 5,
     tag: "Ordering",
     related: ["folding-cartons", "mailer-boxes", "rigid-boxes"],
+    image: {
+      src: "/images/blog/how-many-custom-boxes-to-order-snug-packaging.png",
+      webp: "/images/blog/how-many-custom-boxes-to-order-snug-packaging.webp",
+      webpSm: "/images/blog/how-many-custom-boxes-to-order-snug-packaging-sm.webp",
+      og: "/images/blog/how-many-custom-boxes-to-order-snug-packaging-og.png",
+      width: 1672,
+      height: 941,
+      alt: "Three stacks of custom boxes on plum stands labeled 100, 250 and 500: two blue-gray boxes, three orange boxes and five burgundy mailer boxes.",
+      title: "How Many Custom Boxes Should You Order? | Snug Packaging",
+      caption: "Small, medium and large runs: the right quantity depends on how many boxes you\u2019ll use before a reorder arrives.",
+      description: "A Snug Packaging blog hero with the headline \u201cHow Many Boxes Should You Order?\u201d on a deep plum background, above three growing stacks of custom boxes marked 100, 250 and 500.",
+    },
     body: [
       { p: ["Order enough custom boxes to cover the products you expect to pack before you can reorder. Then add the boxes you’ll use for samples, photography and replacements. If two quantities would work, compare the total delivered cost and ask how soon you’ll realistically use the extras.", "For a first product run, 100 boxes might give you room to test a design. For a launch with 180 units already in production, 250 may make more sense. And if you’ve been selling the same product steadily for months, 500 could cover several batches without interrupting fulfilment.", "Here’s how to choose a quantity based on your launch, your reorder timing and the cash you want to spend upfront."] },
       { h: "Count the Boxes You’ll Use Before a Reorder Arrives", p: ["Start with the number of products you can reasonably expect to pack. If each order uses one retail carton and some orders also need an outer mailer, count those separately.", "Then add boxes for uses that won’t show up in your sales forecast:"], list: ["Product photography and display samples", "Retailer samples or promotional mailings", "Replacements for boxes damaged during packing or handling"] },
