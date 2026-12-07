@@ -79,10 +79,10 @@ export default function AboutPage() {
             a price for a couple of quantities so you can compare.
           </p>
 
-          <h2>Where your boxes are made</h2>
+          <h2>Where to find us</h2>
           <p>
-            Your packaging is printed, cut and glued in Pakistan, where our production is based, then shipped to you. Our offices in Bradford
-            in the UK and Airmont, New York look after customers, quotes and artwork, so there&apos;s always someone to talk to.
+            We have offices in Bradford in the UK and Airmont, New York in the USA. That&apos;s where quotes, artwork checks and customer
+            questions are handled, so there&apos;s always someone to talk to on both sides of the Atlantic.
           </p>
 
           <h2>What we care about</h2>
