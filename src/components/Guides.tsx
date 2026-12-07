@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PostThumb } from "@/components/PostThumb";
 import type { Post } from "@/data/posts";
 
 /** A short row of buying guides, so product pages link into the blog and the blog gets found. */
@@ -18,6 +19,7 @@ export function Guides({ posts, title, eyebrow = "Before you order" }: { posts: 
           {posts.map((p) => (
             <li key={p.slug}>
               <Link href={`/blog/${p.slug}`}>
+                <PostThumb post={p} />
                 <p className="post-meta">
                   {p.tag} · {p.readMins} min read
                 </p>

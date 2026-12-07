@@ -492,7 +492,7 @@ footer.site-foot p a:hover { color: var(--hero-ink); }
   .post-toc { display: none; }
 }
 @media (max-width: 640px) { .post-page section.block, .post-page article.post-body { padding-block: 32px 40px; } .post-hero .wrap { padding-block: 24px 32px; } }
-.posts .post-thumb { width: 100%; height: auto; border-radius: calc(var(--radius) - 4px); display: block; }
+.posts .post-thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--hero); border-radius: calc(var(--radius) - 4px); display: block; }
 .prose h2 { font-size: 28px; margin-top: 24px; }
 .prose p, .prose li { color: var(--muted); }
 
