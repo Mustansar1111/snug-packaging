@@ -1,7 +1,14 @@
-export type Block = { h?: string; p?: string[]; list?: string[]; /** A sample text shown as a quoted box, after p. */ quote?: string };
+export type Block = {
+  h?: string; p?: string[]; list?: string[];
+  /** A sample text shown as a quoted box, after p. */ quote?: string;
+  /** A comparison table, after p. The first cell of each row is its heading. Cells may hold [text](/path) links. */
+  table?: { caption: string; head: string[]; rows: string[][] };
+};
 export type Post = {
   slug: string;
   title: string;
+  /** Shorter title for search results when the headline runs past ~60 characters. */
+  seoTitle?: string;
   description: string;
   date: string;
   /** Date of the last real edit to the guide (defaults to date). */
@@ -26,6 +33,56 @@ export type Post = {
 };
 
 export const posts: Post[] = [
+  {
+    slug: "folding-carton-vs-mailer-vs-rigid-box",
+    title: "Folding Carton vs Corrugated Mailer vs Rigid Box: Which Should You Choose?",
+    seoTitle: "Folding Carton vs Mailer vs Rigid Box: Which to Choose?",
+    description: "Folding carton, corrugated mailer or rigid box? Compare which suits retail, shipping or gifting, and what to check about each before you order.",
+    date: "2026-12-14",
+    readMins: 5,
+    tag: "Choosing a box",
+    related: ["folding-cartons", "mailer-boxes", "rigid-boxes"],
+    image: {
+      src: "/images/blog/folding-carton-vs-mailer-vs-rigid-box-snug-packaging.png",
+      webp: "/images/blog/folding-carton-vs-mailer-vs-rigid-box-snug-packaging.webp",
+      webpSm: "/images/blog/folding-carton-vs-mailer-vs-rigid-box-snug-packaging-sm.webp",
+      og: "/images/blog/folding-carton-vs-mailer-vs-rigid-box-snug-packaging-og.png",
+      width: 1672,
+      height: 941,
+      alt: "An orange folding carton, an open kraft corrugated mailer with tissue-wrapped contents and a blue rigid box with its lid off, side by side on a sand-colored surface.",
+      title: "Folding Carton vs Corrugated Mailer vs Rigid Box | Snug Packaging",
+      caption: "A tall folding carton, a corrugated mailer and a rigid lift-off lid box: three structures for retail, shipping and gifting.",
+      description: "A Snug Packaging blog hero with the headline “Choose the Right Box” on a deep navy background, above a folding carton, a corrugated mailer box and a rigid gift box.",
+    },
+    body: [
+      { p: ["Choose a folding carton for a compact retail box, a corrugated mailer for a product that ships directly to customers, or a rigid box when the presentation is part of the purchase. If you sell the same product in stores and online, you may need two layers of packaging: one to present the product and another to protect it in transit.", "Take a glass skincare jar. It could sit in a printed folding carton on a store shelf, arrive in a corrugated mailer with cushioning, or anchor a gift set in a rigid presentation box. The jar stays the same. What changes is the job the box has to do."] },
+      {
+        h: "Compare the Three Box Styles at a Glance",
+        table: {
+          caption: "Folding carton, corrugated mailer and rigid box compared",
+          head: ["Box style", "Best starting point for", "What to check before ordering"],
+          rows: [
+            ["[Folding carton](/packaging/folding-cartons)", "A single product on a retail shelf, such as a skincare jar, soap bar or lipstick", "Whether the carton holds the product securely and has enough space for your artwork and product information"],
+            ["[Corrugated mailer](/packaging/mailer-boxes)", "Online orders, subscription boxes and kits shipped to customers", "How the product sits inside with its insert or cushioning, and the full pack’s external dimensions"],
+            ["[Rigid box](/packaging/rigid-boxes)", "Gift sets, jewelry and premium presentations", "How the insert fits, how much space the assembled boxes take up, and whether you need an outer shipper"],
+          ],
+        },
+      },
+      { h: "When to Choose a Folding Carton", p: ["A folding carton is made from paperboard that’s cut, scored and folded into shape. It gives you printable panels for your logo, product details and instructions. Many styles ship flat, which can help if you pack orders from a small studio or stockroom.", "For a single skincare jar sold in stores, start by checking the base of the carton. Does it support the filled jar when someone picks up the box? Does the jar shift when the carton is tilted? If you sell several sizes, measure each one with its lid or cap in place before deciding whether they can share the same box.", "If you’ll also sell online, check how the retail carton fits inside the outer shipping box. Start with [how to measure your product for a custom box](/blog/how-to-measure-for-a-custom-box), then explore [custom folding cartons](/packaging/folding-cartons)."] },
+      { h: "When to Choose a Corrugated Mailer", p: ["A corrugated mailer uses board with a fluted layer between flat liners. It’s a practical starting point when the box needs to carry an online order and provide a branded opening experience.", "Size it around the complete packed order. For a glass jar, that means allowing for the jar or its retail carton, plus the insert or cushioning you plan to use. If a typical order includes two jars, check that the packed boxes can’t shift and knock against each other.", "Measure the inside to check fit and the outside to compare shipping options. If you’re weighing a self-locking mailer against a conventional shipping carton, see the [differences between mailer boxes and shipping boxes](/blog/mailer-box-vs-shipping-box). You can also use our [mailer box sizing guide](/blog/mailer-box-sizes) before requesting a sample."] },
+      { h: "When to Choose a Rigid Box", p: ["A rigid box uses stiff board to hold its shape. Common styles include a lift-off lid and a hinged book-style box. It can work well for a gift set where the customer sees several products together as soon as they open the lid.", "For a skincare gift set, you might place the jar in a fitted insert with a spatula beside it and an instruction card on top. Check that the jar is easy to lift without tipping the box. If the instruction card covers the products, decide whether customers should see the card or the products first.", "Ask how the boxes will arrive. Assembled rigid boxes can take up more room in storage than flat cartons. For orders that ship individually, include any outer shipping box and cushioning when you compare costs. Explore [custom rigid boxes](/packaging/rigid-boxes)."] },
+      { h: "How One Product Can Use All Three Styles", p: ["Say you’re launching the same face cream through three sales channels:"], list: ["Retail orders use a printed folding carton for each jar.", "Online orders use that same retail carton inside a corrugated mailer, with cushioning sized for the packed jar.", "Gift orders use a rigid box with an insert for the jar and spatula, plus an outer shipper when the set goes by parcel."] },
+      { p: ["Price each box according to how many orders will actually use it. If you have 250 jars and expect to send 80 of them directly to customers, you can ask for 250 retail cartons and a separate price for the mailers you expect to use. Before settling on the quantities, see [how to choose between 100, 250 and 500 custom boxes](/blog/how-many-custom-boxes-to-order)."] },
+    ],
+    faq: [
+      { q: "What’s the difference between a folding carton and a rigid box?", a: "A folding carton usually folds from a scored paperboard blank and can often be supplied flat. A rigid box uses thicker board to hold its shape and is commonly supplied assembled, depending on the design." },
+      { q: "Can a folding carton be used as a shipping box?", a: "A standard retail folding carton is designed mainly to present and contain the product. If the product will travel by parcel, check whether it needs a corrugated outer box and cushioning. Test the complete pack with the actual product inside before committing to your run." },
+      { q: "Is a rigid box more expensive than a corrugated mailer?", a: "A rigid box often costs more because of its materials and assembly, but size, print, finish, quantity and delivery can change the comparison. If either option needs an insert or outer shipper, include that in the total. See [what changes the price of custom boxes](/blog/how-much-do-custom-boxes-cost)." },
+      { q: "Can I use the same artwork on all three box styles?", a: "You can reuse your logo, colors and other design elements. Each structure needs its own dieline because the folds, panels and opening direction can differ. See [how a packaging dieline works](/blog/what-is-a-dieline)." },
+      { q: "What should I send if I want two box styles quoted?", a: "Send your product dimensions, a photo, the quantities you’re considering and your delivery location. Explain whether each option is for retail, direct shipping or gifting. Ask for separate prices for inserts and outer shipping boxes where needed. Use our [custom packaging quote checklist](/blog/what-to-include-in-a-custom-packaging-quote-request)." },
+    ],
+    outro: { h: "Get a Quote for the Box That Fits Your Product", p: ["Send Snug Packaging your product measurements, a photo and a short note about where customers will receive it. If you’re comparing two styles, tell us what each box needs to do so we can price them against the same brief. [Get a custom packaging quote](/quote)."] },
+  },
   {
     slug: "how-many-custom-boxes-to-order",
     title: "Should You Order 100, 250 or 500 Custom Boxes?",

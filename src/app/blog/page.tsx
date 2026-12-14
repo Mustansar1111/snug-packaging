@@ -24,8 +24,8 @@ const topics: { tag: string; blurb: string; links: [string, string][] }[] = [
   },
   {
     tag: "Choosing a box",
-    blurb: "Mailer or shipping box, and which mailer size suits a T-shirt, a candle or a subscription box.",
-    links: [["Mailer boxes", "/packaging/mailer-boxes"], ["Shipping boxes", "/packaging/shipping-boxes"], ["Apparel boxes", "/packaging/apparel-boxes"]],
+    blurb: "Folding carton, mailer or rigid box, mailer or shipping box, and which mailer size suits a T-shirt, a candle or a subscription box.",
+    links: [["Folding cartons", "/packaging/folding-cartons"], ["Mailer boxes", "/packaging/mailer-boxes"], ["Rigid boxes", "/packaging/rigid-boxes"]],
   },
   {
     tag: "Artwork",
