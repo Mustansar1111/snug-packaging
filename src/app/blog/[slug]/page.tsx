@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   if (!post) return { robots: { index: false } };
   return {
     // Long post titles drop the brand suffix so Google doesn't cut them off.
-    title: post.title.length > 42 ? { absolute: post.title } : post.title,
+    title: post.seoTitle ? { absolute: post.seoTitle } : post.title.length > 42 ? { absolute: post.title } : post.title,
     description: post.description,
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
@@ -47,6 +47,29 @@ function Section({ b }: { b: Block }) {
             <li key={t}>{withLinks(t)}</li>
           ))}
         </ul>
+      )}
+      {b.table && (
+        <div className="post-table-wrap">
+          <table className="post-table">
+            <caption>{b.table.caption}</caption>
+            <thead>
+              <tr>{b.table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {b.table.rows.map((r) => (
+                <tr key={r[0]}>
+                  {r.map((c, i) =>
+                    i === 0 ? (
+                      <th key={i} scope="row">{withLinks(c)}</th>
+                    ) : (
+                      <td key={i} data-label={b.table!.head[i]}>{withLinks(c)}</td>
+                    ),
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {b.quote && <blockquote className="post-brief">{b.quote}</blockquote>}
     </div>
