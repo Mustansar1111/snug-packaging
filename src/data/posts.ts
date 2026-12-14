@@ -358,6 +358,7 @@ const guideFit: Record<string, (c: GuideTarget) => boolean> = {
   "kraft-vs-white-boxes": (c) => /kraft|SBS|white/i.test(c.material) || /kraft|white|eco|soap|candle/.test(c.slug),
   "what-is-a-dieline": (c) => /SBS|card|tuck|auto-lock|die-cut/i.test(`${c.material} ${c.style}`),
   "cmyk-vs-pantone": (c) => c.group === "print" || /cosmetic|retail|display|lip|makeup|perfume|label|logo/.test(c.slug),
+  "folding-carton-vs-mailer-vs-rigid-box": (c) => /folding|carton|tuck|mailer|rigid|gift/.test(c.slug),
   "packaging-finishes-explained": (c) => /rigid|greyboard/i.test(c.material) || /luxury|gift|jewelry|perfume|magnetic|drawer/.test(c.slug),
 };
 const everyBox = ["how-to-measure-for-a-custom-box", "how-much-do-custom-boxes-cost"];
