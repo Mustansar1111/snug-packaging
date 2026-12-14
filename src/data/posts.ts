@@ -42,6 +42,18 @@ export const posts: Post[] = [
     readMins: 5,
     tag: "Choosing a box",
     related: ["folding-cartons", "mailer-boxes", "rigid-boxes"],
+    image: {
+      src: "/images/blog/folding-carton-vs-mailer-vs-rigid-box-snug-packaging.png",
+      webp: "/images/blog/folding-carton-vs-mailer-vs-rigid-box-snug-packaging.webp",
+      webpSm: "/images/blog/folding-carton-vs-mailer-vs-rigid-box-snug-packaging-sm.webp",
+      og: "/images/blog/folding-carton-vs-mailer-vs-rigid-box-snug-packaging-og.png",
+      width: 1672,
+      height: 941,
+      alt: "An orange folding carton, an open kraft corrugated mailer with tissue-wrapped contents and a blue rigid box with its lid off, side by side on a sand-colored surface.",
+      title: "Folding Carton vs Corrugated Mailer vs Rigid Box | Snug Packaging",
+      caption: "A tall folding carton, a corrugated mailer and a rigid lift-off lid box: three structures for retail, shipping and gifting.",
+      description: "A Snug Packaging blog hero with the headline “Choose the Right Box” on a deep navy background, above a folding carton, a corrugated mailer box and a rigid gift box.",
+    },
     body: [
       { p: ["Choose a folding carton for a compact retail box, a corrugated mailer for a product that ships directly to customers, or a rigid box when the presentation is part of the purchase. If you sell the same product in stores and online, you may need two layers of packaging: one to present the product and another to protect it in transit.", "Take a glass skincare jar. It could sit in a printed folding carton on a store shelf, arrive in a corrugated mailer with cushioning, or anchor a gift set in a rigid presentation box. The jar stays the same. What changes is the job the box has to do."] },
       {
